@@ -1,5 +1,5 @@
-// 用途：唯一的设置面板。从底部玩偶的菜单进，也从中途弹出的确认框进。
-// 装两件事：Apify token（YouTube 取流要用）和同时下载数。
+// 用途：唯一的设置面板。从资料库底部栏/顶部菜单进，也从中途弹出的确认框进。
+// 装转视频入口、Apify token（YouTube 取流要用）和同时下载数。
 import SwiftUI
 
 enum SettingsRoute: Hashable {
@@ -34,6 +34,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Form {
+                convertSection
                 youtubeSection
                 audioEffectSection
                 loudnessSection
@@ -51,6 +52,16 @@ struct SettingsView: View {
                 case .convert:
                     ConvertView()
                 }
+            }
+        }
+    }
+
+    // MARK: - 转视频
+
+    private var convertSection: some View {
+        Section {
+            NavigationLink(value: SettingsRoute.convert) {
+                Label("转视频", systemImage: "plus.rectangle.on.rectangle")
             }
         }
     }

@@ -16,7 +16,7 @@ enum MusicQuickAction {
 
         player.setMode(.shuffle)
         if player.currentID == nil {
-            player.play(items: items, startIndex: 0)
+            player.startPlayback(from: items)
         } else {
             PlayIntentLog.write("shuffle resume")
             player.play()

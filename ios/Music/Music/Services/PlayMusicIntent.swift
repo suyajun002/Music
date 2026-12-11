@@ -20,7 +20,7 @@ struct PlayMusicIntent: AudioStartingIntent {
             let items = service.library.items
             PlayIntentLog.write("intent items=\(items.count)")
             guard !items.isEmpty else { return .result() }
-            player.play(items: items, startIndex: 0)
+            player.startPlayback(from: items)
         } else {
             PlayIntentLog.write("intent resume")
             player.play()

@@ -1,4 +1,4 @@
-// 用途：根视图。直接进资料库（音乐 App 形态），播放控制收进顶部玩偶；进后台摘画面保证声音继续。
+// 用途：根视图。进汽水式资料库首页，播放页全屏覆盖；进后台摘画面保证声音继续。
 import SwiftUI
 
 struct RootView: View {
@@ -66,7 +66,7 @@ struct RootView: View {
             }
             await service.adoptExternalMedia()
             Task { await service.backfillLoudnessIfNeeded() }
-            player.resumeLastPlayback(from: service.library.items)
+            player.startPlayback(from: service.library.items)
             playRequestedItemIfAny()
             // 老 YouTube 条目没有内嵌封面：后台补，不挡续播。
             Task { await service.backfillArtworkIfNeeded() }
@@ -94,13 +94,13 @@ struct RootView: View {
     }
 
     /// 真机验证用：`D2M_PLAY=<标题片段>` 时直接开播并打开播放页。
-    /// 走的是和用户点列表完全一样的 `play(item:)`，不另开一条播放路径。
+    /// 走的是和用户点列表完全一样的 `service.play(item)`，队列是整库，能验证上一首/下一首。
     private func playRequestedItemIfAny() {
 #if DEBUG
         guard let needle = ProcessInfo.processInfo.environment["D2M_PLAY"], !needle.isEmpty,
               let item = service.library.items.first(where: { $0.title.contains(needle) }) else { return }
         MusicDebug.log("调试：按 D2M_PLAY 开播《\(item.title.prefix(24))》")
-        player.play(item: item)
+        service.play(item)
         player.isExpanded = true
 #endif
     }

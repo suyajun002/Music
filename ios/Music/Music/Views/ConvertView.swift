@@ -71,6 +71,7 @@ struct ConvertView: View {
         .animation(.snappy, value: service.jobs.count)
         .animation(.snappy, value: service.jobs.map(\.state))
         .navigationTitle("转视频")
+        .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(
             "清空转换记录？已保存和失败的记录都会消失，资料库里的歌不受影响，正在下载的不动。",
             isPresented: $confirmsClearRecords,

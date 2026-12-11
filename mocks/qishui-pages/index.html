@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>汽水音乐风格 · 四页 Mock</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070908;
+      --panel: rgba(255, 255, 255, 0.055);
+      --line: rgba(255, 255, 255, 0.11);
+      --text: #f7f8f4;
+      --muted: rgba(244, 247, 239, 0.55);
+      --lime: #b9ff3f;
+      --green: #64e78d;
+      --orange: #ffb45f;
+      --blue: #79a8ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(185, 255, 63, 0.18), transparent 33rem),
+        radial-gradient(circle at 100% 48%, rgba(121, 168, 255, 0.10), transparent 30rem),
+        var(--bg);
+    }
+
+    main {
+      width: min(1520px, calc(100vw - 48px));
+      margin: 0 auto;
+      padding: 38px 0 44px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--lime);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 44px);
+      letter-spacing: -0.045em;
+      line-height: 1.04;
+    }
+
+    .subtitle {
+      max-width: 690px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .count {
+      flex: 0 0 auto;
+      padding: 10px 15px;
+      border: 1px solid rgba(185, 255, 63, 0.25);
+      border-radius: 999px;
+      background: rgba(185, 255, 63, 0.09);
+      color: var(--lime);
+      font-size: 12px;
+      font-weight: 650;
+      backdrop-filter: blur(18px);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      padding: 1px 5px 12px;
+    }
+
+    .num {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #080a07;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .title-line strong {
+      display: block;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .title-line span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+    }
+
+    .shot {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid rgba(185, 255, 63, 0.13);
+      border-radius: 24px;
+      background: #050706;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.40);
+    }
+
+    .caption {
+      min-height: 42px;
+      margin: 11px 4px 0;
+      color: rgba(235, 245, 225, 0.62);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 22px;
+      padding: 14px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    footer strong { color: var(--lime); }
+
+    @media (max-width: 1180px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      main { width: min(100% - 24px, 480px); padding-top: 24px; }
+      header { display: block; }
+      .count { display: inline-block; margin-top: 14px; }
+      .grid { grid-template-columns: 1fr; }
+      footer { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">Qishui Visual Language</p>
+        <h1>四个页面的汽水风格 Mock</h1>
+        <p class="subtitle">沿用现有汽水播放页的深色底、荧光绿强调、大圆角封面卡和沉浸式播放结构；设置与转视频按同一套组件体系延展。这里是设计 mock，不是 App 实机截图。</p>
+      </div>
+      <div class="count">4 pages · Qishui style</div>
+    </header>
+
+    <section class="grid">
+      <article class="card" style="--accent: var(--lime)">
+        <div class="card-head">
+          <div class="num">01</div>
+          <div class="title-line"><strong>播放列表</strong><span>playlist · list</span></div>
+        </div>
+        <img class="shot" src="01-playlist.png" alt="汽水风格播放列表">
+        <p class="caption">继续播放大卡、最近添加列表与三栏底部导航；当前歌曲用荧光绿波形标记。</p>
+      </article>
+
+      <article class="card" style="--accent: var(--green)">
+        <div class="card-head">
+          <div class="num">02</div>
+          <div class="title-line"><strong>正在播放</strong><span>player · immersive</span></div>
+        </div>
+        <img class="shot" src="02-player.png" alt="汽水风格正在播放页">
+        <p class="caption">底部只保留资料库/歌词/播放；去掉上一首、下一首，改为播放页上下滑动切歌。</p>
+      </article>
+
+      <article class="card" style="--accent: var(--orange)">
+        <div class="card-head">
+          <div class="num">03</div>
+          <div class="title-line"><strong>设置</strong><span>settings · grouped</span></div>
+        </div>
+        <img class="shot" src="03-settings.png" alt="汽水风格设置页">
+        <p class="caption">账号/本地音乐卡 + 分组设置；转视频、音效、音量均衡和下载入口统一收进设置。</p>
+      </article>
+
+      <article class="card" style="--accent: var(--blue)">
+        <div class="card-head">
+          <div class="num">04</div>
+          <div class="title-line"><strong>转视频</strong><span>convert · import</span></div>
+        </div>
+        <img class="shot" src="04-convert.png" alt="汽水风格转视频页">
+        <p class="caption">把导入做成突出主 CTA 的卡片，下面保留转换记录、进度和“下过又删了”。</p>
+      </article>
+    </section>
+
+    <footer>
+      <span><strong>统一规范：</strong> 深色底 · 荧光绿 #B9FF3F · 22–26px 圆角 · 半透明玻璃卡片 · 大字号标题</span>
+      <span>Mock 视口：390 × 844</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -33,7 +33,7 @@ extension AppDelegate: INPlayMediaIntentHandling {
                     completion(INPlayMediaIntentResponse(code: .failureNoUnplayedContent, userActivity: nil))
                     return
                 }
-                player.play(items: items, startIndex: 0)
+                player.startPlayback(from: items)
             } else {
                 player.play()
             }
@@ -46,6 +46,7 @@ extension AppDelegate: INPlayMediaIntentHandling {
 struct MusicApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var service = ConversionService.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -54,6 +55,16 @@ struct MusicApp: App {
                 // 播放器单独注入：视图要观察播放状态本身，只观察 ConversionService 时
                 // 播放/暂停图标不会随播放器状态刷新。
                 .environmentObject(service.player)
+                .onChange(of: scenePhase) { phase in
+                    switch phase {
+                    case .active:
+                        service.player.appDidBecomeActive()
+                    case .background:
+                        service.player.appDidEnterBackground()
+                    default:
+                        break
+                    }
+                }
         }
     }
 }

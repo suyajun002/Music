@@ -49,10 +49,14 @@ final class MediaPlayer: ObservableObject {
     private var timeObserver: Any?
     /// 盯住 AVPlayer 的真实播放状态：暂停/播完/被系统中断都由它纠正按钮，避免图标和实际不符。
     private var statusObservation: NSKeyValueObservation?
+    private var audioSessionObservers: [NSObjectProtocol] = []
     private var artworkLoader: @MainActor (MediaItem) -> URL? = { _ in nil }
     private var fileResolver: @MainActor (MediaItem) -> URL = { _ in URL(fileURLWithPath: "/dev/null") }
     /// 每次重建 audioMix 自增；异步取完音轨后用它挡掉过期的挂载。
     private var mixGeneration = 0
+    /// App 当前是否在前台。暂停后切到别的 App / 桌面时，用它决定要不要收掉自建灵动岛。
+    /// 播放中切走仍要保留，所以不能只看 scenePhase 就一律 end。
+    private var isAppForeground = true
 
     /// 队列的**原始顺序**（就是资料库给的那份，不随随机播放变动）。
     private var queue: [MediaItem] = []
@@ -76,6 +80,7 @@ final class MediaPlayer: ObservableObject {
         let env = ProcessInfo.processInfo.environment["D2M_AUDIO_FX"]
         audioEffectID = (env == "1" ? "bassBoost" : env) ?? UserDefaults.standard.string(forKey: Self.audioEffectKey)
         configureSession()
+        observeAudioSession()
         addTimeObserver()
         observePlaybackStatus()
         registerRemoteCommands()
@@ -164,6 +169,7 @@ final class MediaPlayer: ObservableObject {
         guard let item = currentItem else { return }
         artwork = artworkLoader(item).flatMap { UIImage(contentsOfFile: $0.path) }
         updateNowPlaying()
+        syncLiveActivity()
     }
 
     /// 从资料库点某一首进来（以及冷启动续播）：这一首听过一半的话，接着上次的地方放。
@@ -173,6 +179,17 @@ final class MediaPlayer: ObservableObject {
         order = plan.order
         index = plan.index
         startCurrent(restoringPosition: true)
+    }
+
+    /// 试听专用入口：链路和 `play(items:startIndex:)` 完全一样，只是**不计入**
+    /// 「被随机到过」的次数 —— 用户是在调跳过开头/结尾，不是真的在听这首。
+    /// 计进去的话，反复试听同一首会把它自己推到队尾，反而更难轮到。
+    private func playForPreview(items: [MediaItem], startIndex: Int) {
+        queue = items
+        let plan = makeOrder(startingAt: startIndex)
+        order = plan.order
+        index = plan.index
+        startCurrent(restoringPosition: true, countAsPlay: false)
     }
 
     /// 当前这首（`index` 指的是 `order`，真正的内容在 `queue`）。
@@ -191,7 +208,9 @@ final class MediaPlayer: ObservableObject {
     /// 随机不是每次取下一首时现掷骰子，而是**先把整条排列洗好**。两个理由：
     /// 1. 掷骰子会重复 —— 同一首歌可能连着来三遍，那不是用户要的随机。
     /// 2. `hasNext` / 「下一首」按钮要知道后面还有没有，得有一份确定的序列。
-    /// 洗完一轮之前不会重复（就是一次 `shuffled()`），跟音乐 App 的行为一致。
+    /// 洗完一轮之前不会重复；但**不是均匀洗**：按每首被听过几次分桶轮转，
+    /// 让欠播的先轮到（见 `CoverageOrder`）。纯随机在有限次数里必然漏歌 ——
+    /// 库里 N 首听 N 次，某一首一次都抽不到的概率还有约 37%。
     private func makeOrder(startingAt start: Int) -> (order: [Int], index: Int) {
         let all = Array(queue.indices)
         // 空队列 / 越界起点：返回空排列、起点 0，后面 `currentItem` 自然取不到东西。
@@ -201,9 +220,22 @@ final class MediaPlayer: ObservableObject {
             // 往后接着第 6、第 7……（跟音乐 App 点列表里某一首的手感一致）
             return (all, start)
         }
-        // 随机：点播的那首**先响**，其余洗一遍排在后面。否则「点了 A 却在放 B」。
-        let rest = all.filter { $0 != start }.shuffled()
-        return ([start] + rest, 0)
+        // 随机：点播的那首**先响**，其余按「欠播优先」排。否则「点了 A 却在放 B」。
+        // 计数按条目 id 存、跟队列下标无关，所以中途增删歌、重排库都不影响。
+        let rest = all.filter { $0 != start }
+        return ([start] + shuffledOrder(of: rest), 0)
+    }
+
+    /// 把给定的若干队列位置按「欠播优先」排成一个序列（不含 `queue` 里没给的）。
+    /// 点播时排「除了起点之外的全部」；冷启动随机起播时排整库 —— 两处共用这一份规则。
+    private func shuffledOrder(of positions: [Int]) -> [Int] {
+        guard !positions.isEmpty else { return [] }
+        let counts = PlaybackStatsStore.shared.counts(for: positions.map { queue[$0].id })
+        let ordered = CoverageOrder.plan(playCounts: positions.map { counts[queue[$0].id] ?? 0 })
+            .map { positions[$0] }
+        let head = ordered.prefix(5).map { counts[queue[$0].id] ?? 0 }
+        MusicDebug.log("随机排序：\(positions.count) 首，队首次数 \(head.map(String.init).joined(separator: ","))")
+        return ordered
     }
 
     /// 切换顺序 / 随机。**不打断当前这首**：正在放的继续放，只改「下一首是谁」。
@@ -378,14 +410,38 @@ final class MediaPlayer: ObservableObject {
 
     // MARK: - 冷启动续播
 
-    /// 续播入口：**只在冷启动调一次**（`RootView` 的 `.task`），切回前台不要调 ——
-    /// 从后台回来时音频本来就在放，再调一次会把正在听的那首从头/从存档点打断。
+    /// 「当前没在放，直接开始」的唯一入口：冷启动（`RootView` 的 `.task`）、
+    /// Siri「播放音乐」、主屏「随机播放」都走这里。
     ///
-    /// 队列口径 = 整个资料库，这样续播起来之后「上一首/下一首」和手动点播一致。
-    func resumeLastPlayback(from items: [MediaItem]) {
+    /// 两种模式口径不同（用户明确选的）：
+    /// - 随机：按「欠播优先」抽一首**从头放**，不接上次那首 —— 打开就有新鲜感。
+    /// - 顺序：接着上次那首，并接上它听到的位置。
+    ///
+    /// 队列口径 = 整个资料库，这样起播之后「上一首/下一首」和手动点播一致。
+    func startPlayback(from items: [MediaItem]) {
         // 已经有东西在播就别抢（比如后台恢复场景），空库也没什么可放的
         guard currentID == nil, !items.isEmpty else { return }
+        if mode == .shuffle {
+            playFreshShuffled(from: items)
+        } else {
+            resumeSavedTrack(from: items)
+        }
+    }
 
+    /// 随机模式下的起播：整库按欠播优先排，第一首就是这次抽到的那首，**不接上次位置**。
+    /// 上次那首的播放位置仍在存档里，之后手动点它照样接上（见 `restorePosition`）。
+    private func playFreshShuffled(from items: [MediaItem]) {
+        queue = items
+        order = shuffledOrder(of: Array(items.indices))
+        index = 0
+        guard let first = currentItem else { return }
+        MusicDebug.log("随机起播：《\(first.title)》从头开始（不接上次那首）")
+        startCurrent(restoringPosition: false)
+    }
+
+    /// 顺序模式下的起播：接着上次那首。**只在冷启动/无在播时调**，切回前台不要调 ——
+    /// 从后台回来时音频本来就在放，再调一次会把正在听的那首打断。
+    private func resumeSavedTrack(from items: [MediaItem]) {
         // 这里只读「上次放的是哪首」；「听到哪」由 `startCurrent` 里的 `restorePosition` 统一负责。
         // 不在这里自己 seek —— 两处都 seek 会互相打架，而且那时候 `duration` 还没加载出来。
         let savedID = UserDefaults.standard.string(forKey: Self.lastIDKey)
@@ -438,10 +494,25 @@ final class MediaPlayer: ObservableObject {
         startCurrent(restoringPosition: true)
     }
 
+    /// 播放页上滑手势：队尾继续上滑时绕回队首。
+    func nextLooping() {
+        guard !order.isEmpty else { return }
+        index = hasNext ? index + 1 : 0
+        startCurrent(restoringPosition: true)
+    }
+
+    /// 播放页下滑手势：不做 3 秒回开头，队首继续下滑时绕回队尾。
+    func previousLooping() {
+        guard !order.isEmpty else { return }
+        index = hasPrevious ? index - 1 : order.count - 1
+        startCurrent(restoringPosition: true)
+    }
+
     /// - Parameter restoringPosition: 换成这一首后要不要接上它上次听到的地方。
     ///   手动切歌要接（「切走再切回来不用重听」）；**放完自动跳下一首要传 false** ——
     ///   一首歌唱完了自然想听下一首的开头，这时候把下一首拉到二十分钟处是惊吓不是贴心。
-    private func startCurrent(restoringPosition: Bool) {
+    /// - Parameter countAsPlay: 要不要记进「被随机到过」的账本。只有试听传 false。
+    private func startCurrent(restoringPosition: Bool, countAsPlay: Bool = true) {
         guard let item = currentItem else { return }
 
         // 存档「正要离开的那首」，必须在 `currentID` 被改写**之前**：
@@ -463,6 +534,9 @@ final class MediaPlayer: ObservableObject {
         // 老条目还没测过就后台补测；下一次播放就会带上增益。
         Task { await LoudnessStore.shared.analyzeIfNeeded(id: item.id, url: fileURL) }
         currentID = item.id
+        // 「被随机到过」的唯一记账点：点播、下一首、上一首、自动续播都走这里，
+        // 所以跳过也算（口径见 `PlaybackStatsStore`）。
+        if countAsPlay { PlaybackStatsStore.shared.recordStart(for: item.id) }
         currentTitle = item.title
         elapsed = 0
         duration = item.durationSec ?? 0
@@ -473,6 +547,7 @@ final class MediaPlayer: ObservableObject {
         player.play()
         isPlaying = true
         updateNowPlaying()
+        syncLiveActivity()
         PlayIntentLog.write("start playing \(item.title)")
         MediaIntentDonation.donatePlayback(of: item)
         if restoringPosition { restorePosition(for: item) } else { applyIntroSkip(for: item) }
@@ -617,8 +692,8 @@ private func finishAtTrim() {
         endPreview()
 
         let queueIndex = items.firstIndex { $0.id == item.id } ?? 0
-        play(items: items, startIndex: queueIndex)
-        // ⚠️ 顺序在 `play` **之后**：`play` 会走 `startCurrent`，那里按存档设置 seek
+        playForPreview(items: items, startIndex: queueIndex)
+        // ⚠️ 顺序在播放**之后**：`playForPreview` 会走 `startCurrent`，那里按存档设置 seek
         // （跳过开头/结尾、续播位置）。先设试听区间的话那一步还得再判一次；
         // 放在后面，接着自己的 seek 就一步到位、也不会闪一下旧的位置。
         previewRange = PreviewRange(from: from, to: to, origin: origin, wasPlaying: wasPlaying)
@@ -878,6 +953,8 @@ private func finishAtTrim() {
         elapsed = 0
         duration = 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        NowPlayingBridge.clear()
+        PlaybackLiveActivityController.shared.end()
     }
 
     // MARK: - 内部
@@ -886,6 +963,50 @@ private func finishAtTrim() {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .moviePlayback)
         try? session.setActive(true)
+    }
+
+    /// 另一个 App 抢走音频时，系统会打断当前会话。此时 Music 的灵动岛要收起，
+    /// 避免和对方的 Now Playing 抢位置；打断结束、Music 重新成为播放源时再恢复。
+    private func observeAudioSession() {
+        let center = NotificationCenter.default
+        let session = AVAudioSession.sharedInstance()
+
+        audioSessionObservers.append(center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: session,
+            queue: .main
+        ) { [weak self] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            Task { @MainActor in
+                guard let self else { return }
+                switch type {
+                case .began:
+                    self.hideLiveActivity()
+                case .ended:
+                    self.refreshLiveActivity()
+                @unknown default:
+                    break
+                }
+            }
+        })
+
+        audioSessionObservers.append(center.addObserver(
+            forName: AVAudioSession.silenceSecondaryAudioHintNotification,
+            object: session,
+            queue: .main
+        ) { [weak self] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionSilenceSecondaryAudioHintTypeKey] as? UInt,
+                  let type = AVAudioSession.SilenceSecondaryAudioHintType(rawValue: raw) else { return }
+            Task { @MainActor in
+                guard let self else { return }
+                if type == .begin {
+                    self.hideLiveActivity()
+                } else {
+                    self.refreshLiveActivity()
+                }
+            }
+        })
     }
 
     private func addTimeObserver() {
@@ -947,8 +1068,58 @@ private func finishAtTrim() {
                     break
                 }
                 self.updateNowPlaying()
+                self.syncLiveActivity()
             }
         }
+    }
+
+    /// 灵动岛只在「歌 / 播放态 / 封面」变化时更新，不跟 0.5s 的进度观察者。
+    private func syncLiveActivity() {
+        guard currentID != nil else {
+            PlaybackLiveActivityController.shared.end()
+            return
+        }
+        // 另一个音频 App 正在播放时，Music 不再是当前播放源，岛要让位。
+        guard !AVAudioSession.sharedInstance().isOtherAudioPlaying else {
+            PlaybackLiveActivityController.shared.end()
+            return
+        }
+        // 暂停 + 已离开前台：结束活动，别把“暂停卡”留在桌面或其他 App 的灵动岛里。
+        // 前台暂停仍保留暂停态；播放中切后台则继续保留（左图标 + 右封面）。
+        guard isPlaying || isAppForeground else {
+            PlaybackLiveActivityController.shared.end()
+            return
+        }
+        PlaybackLiveActivityController.shared.sync(
+            title: currentTitle,
+            artist: currentItem?.artist ?? "",
+            isPlaying: isPlaying,
+            artwork: artwork
+        )
+    }
+
+    /// App 回前台时补一次：锁屏期间 request 失败、或活动被系统收起后能自动恢复。
+    func refreshLiveActivity() {
+        syncLiveActivity()
+    }
+
+    /// App 进后台。播放中保留自建灵动岛；暂停中直接收掉。
+    func appDidEnterBackground() {
+        isAppForeground = false
+        guard !isPlaying else { return }
+        hideLiveActivity()
+    }
+
+    /// App 回前台。只有正在播放才补建活动；暂停状态不重新弹一张岛出来。
+    func appDidBecomeActive() {
+        isAppForeground = true
+        guard isPlaying else { return }
+        refreshLiveActivity()
+    }
+
+    /// 结束自建灵动岛（暂停后切后台、其他音频 App 接管时调用）。
+    func hideLiveActivity() {
+        PlaybackLiveActivityController.shared.end()
     }
 
     private func registerRemoteCommands() {
@@ -1071,6 +1242,15 @@ private func finishAtTrim() {
         // 实测：只给 `nowPlayingInfo` 里的 `PlaybackRate` 是不够的 ——
         // 系统不认这是「正在播放」，动画封面**一次都不会来取**（handler 不调用）。
         MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
+        let trackTitle = currentItem?.trackTitle?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        NowPlayingBridge.publish(
+            title: trackTitle.isEmpty ? currentTitle : trackTitle,
+            artist: currentItem?.artist ?? "",
+            elapsed: elapsed,
+            duration: activeEnd,
+            isPlaying: isPlaying
+        )
     }
 
     private static func format(_ seconds: Double) -> String {

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music · 汽水布局播放页 Mock</title>
+<style>
+  :root{
+    --ink:#fff; --muted:rgba(255,255,255,.62); --faint:rgba(255,255,255,.38);
+    --line:rgba(255,255,255,.12); --card:#3a3e40; --green:#45d483;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;display:grid;place-items:center;min-height:100vh;
+    background:radial-gradient(circle at 50% 0%,#24282b 0%,#111315 46%,#070808 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    color:var(--ink);
+  }
+  .phone{
+    position:relative;width:390px;height:844px;overflow:hidden;border-radius:46px;
+    background:#2e3234;box-shadow:0 40px 120px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08);
+  }
+  .bg{position:absolute;inset:-80px;background:url('assets/album-cover.jpg') center/cover no-repeat;filter:blur(58px) saturate(.8);transform:scale(1.2);opacity:.55}
+  .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,20,21,.55),rgba(26,29,30,.82) 52%,rgba(12,13,14,.96))}
+  .status{position:absolute;z-index:3;top:15px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:650;letter-spacing:.02em}
+  .status .right{display:flex;gap:8px;align-items:center;font-size:13px}
+  .battery{width:25px;height:12px;border:1.6px solid #fff;border-radius:4px;position:relative;display:inline-block}
+  .battery::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:6px;background:#fff;border-radius:0 2px 2px 0}
+  .battery i{position:absolute;inset:2px;background:var(--green);border-radius:2px;width:80%}
+  .content{position:absolute;z-index:2;inset:52px 0 0;display:flex;flex-direction:column;padding:0 18px}
+  .topbar{height:48px;display:flex;align-items:center;gap:14px;flex:0 0 auto}
+  .menu{width:28px;height:28px;display:grid;place-content:center;gap:5px}
+  .menu i{display:block;width:20px;height:1.6px;background:rgba(255,255,255,.86);border-radius:2px}
+  .mode{font-size:25px;font-weight:650;color:rgba(255,255,255,.34);letter-spacing:-.03em}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:14px;color:rgba(255,255,255,.78)}
+  .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(145deg,#ffd76a,#b46a2f);box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+  .search{width:24px;height:24px;position:relative}
+  .search::before{content:"";position:absolute;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;left:1px;top:1px}
+  .search::after{content:"";position:absolute;width:9px;height:2px;background:currentColor;transform:rotate(45deg);left:15px;top:17px;border-radius:2px}
+  .hero{position:relative;margin-top:16px;height:438px;border-radius:22px;overflow:hidden;flex:0 0 auto;box-shadow:0 22px 60px rgba(0,0,0,.32)}
+  .hero-art{position:absolute;inset:0;background:url('assets/album-cover.jpg') center/cover no-repeat;filter:saturate(.72) brightness(.62)}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.02) 32%,rgba(0,0,0,.40) 100%)}
+  .hero-inner{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:18px 18px 14px}
+  .hero-top{display:flex;align-items:center;gap:11px}
+  .miniart{width:38px;height:38px;border-radius:50%;background:url('assets/album-cover.jpg') center/cover;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+  .who{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .who b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .who span{font-size:11px;color:var(--muted)}
+  .likes{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:rgba(255,255,255,.72)}
+  .likes i{width:17px;height:15px;background:currentColor;clip-path:path('M8.5 14.5C7 13.1 1 8.6 1 4.9 1 2.7 2.7 1 4.9 1c1.4 0 2.7.7 3.6 1.9C9.4 1.7 10.7 1 12.1 1 14.3 1 16 2.7 16 4.9c0 3.7-6 8.2-7.5 9.6z')}
+  .lyric{flex:1;display:grid;place-items:center;padding:8px 24px;text-align:center}
+  .lyric p{margin:0;font-size:25px;line-height:1.5;font-weight:500;letter-spacing:.01em;text-shadow:0 2px 18px rgba(0,0,0,.35);font-family:"Songti SC","STSong",serif}
+  .hero-bottom{display:flex;align-items:center;gap:10px}
+  .replies{font-size:13px;color:rgba(255,255,255,.78)}
+  .dots{margin-left:auto;display:flex;gap:4px}
+  .dots i{width:5px;height:5px;border-radius:9px;background:rgba(255,255,255,.35)}
+  .dots i.on{width:13px;background:#fff}
+  .credits{padding:22px 8px 6px;color:var(--muted);font-size:14px;line-height:1.9;flex:0 0 auto}
+  .credits b{color:rgba(255,255,255,.72);font-weight:400}
+  .song{padding:14px 8px 0;flex:0 0 auto}
+  .song-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .song h1{margin:0;font-size:29px;line-height:1.1;letter-spacing:-.04em;font-weight:700}
+  .tag{font-size:10px;line-height:1;padding:4px 6px;border-radius:4px;background:rgba(255,255,255,.13);color:rgba(255,255,255,.72);font-weight:500}
+  .artist{display:flex;align-items:center;gap:10px;margin-top:9px;color:rgba(255,255,255,.72);font-size:16px}
+  .follow{font-size:10px;padding:4px 9px;border:1px solid rgba(255,255,255,.22);border-radius:5px;color:rgba(255,255,255,.62)}
+  .actions{display:flex;align-items:center;gap:26px;padding:22px 8px 10px;flex:0 0 auto}
+  .act{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:34px;color:rgba(255,255,255,.92)}
+  .act .icon{font-size:23px;line-height:1}
+  .act small{font-size:11px;color:var(--muted)}
+  .act.right{margin-left:auto;flex-direction:row;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.10);font-size:12px}
+  .progress{padding:4px 8px 0;flex:0 0 auto}
+  .bar{height:3px;border-radius:4px;background:rgba(255,255,255,.22);position:relative}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:18%;background:#fff;border-radius:4px}
+  .bar i::after{content:"";position:absolute;right:-5px;top:-3px;width:9px;height:9px;background:#fff;border-radius:50%}
+  .times{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--faint)}
+  .promo{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11px;color:rgba(255,255,255,.55)}
+  .promo b{font-weight:500;color:rgba(255,255,255,.72)}
+  .nav{position:absolute;z-index:4;left:0;right:0;bottom:0;height:78px;display:flex;align-items:flex-start;justify-content:space-around;padding:10px 18px 0;background:linear-gradient(180deg,transparent,rgba(10,11,12,.86) 38%,rgba(10,11,12,.98))}
+  .nav-item{width:56px;text-align:center;font-size:11px;color:rgba(255,255,255,.38)}
+  .nav-item.on{color:#fff}
+  .nav-item .g{display:block;height:26px;font-size:20px;line-height:24px;margin-bottom:2px}
+  .play{width:58px;height:58px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;margin-top:-14px;background:rgba(20,22,23,.55);backdrop-filter:blur(8px)}
+  .play .pause{display:flex;gap:5px}
+  .play .pause i{width:4px;height:18px;background:#fff;border-radius:2px}
+  .home{position:absolute;z-index:4;left:50%;bottom:8px;transform:translateX(-50%);width:132px;height:4px;border-radius:8px;background:rgba(255,255,255,.55)}
+  .label{position:fixed;left:50%;top:24px;transform:translateX(-50%);font-size:12px;letter-spacing:.16em;color:rgba(255,255,255,.32);text-transform:uppercase;white-space:nowrap}
+</style>
+</head>
+<body>
+  <div class="label">MUSIC · SODA LAYOUT MOCK</div>
+  <div class="phone">
+    <div class="bg"></div><div class="veil"></div>
+    <div class="status"><span>18:45</span><span class="right">•••• <span style="font-size:11px">5G</span> <span class="battery"><i></i></span></span></div>
+    <div class="content">
+      <div class="topbar">
+        <div class="menu"><i></i><i></i><i></i></div>
+        <div class="mode">熟悉模式</div>
+        <div class="top-actions"><div class="avatar"></div><div class="search"></div></div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-art"></div>
+        <div class="hero-inner">
+          <div class="hero-top">
+            <div class="miniart"></div>
+            <div class="who"><b>Music</b><span>正在播放</span></div>
+            <div class="likes"><i></i>549</div>
+          </div>
+          <div class="lyric"><p>初听时疫情刚起，<br>再听时已是疫情结束</p></div>
+          <div class="hero-bottom"><span class="replies">查看歌词  ›</span><div class="dots"><i class="on"></i><i></i><i></i></div></div>
+        </div>
+      </div>
+
+      <div class="credits"><div><b>作词：</b>桃玖</div><div><b>作曲：</b>CMJ</div></div>
+
+      <div class="song">
+        <div class="song-line"><h1>冬眠</h1><span class="tag">本地</span><span class="tag">音效</span></div>
+        <div class="artist">司南 <span class="follow">关注</span></div>
+      </div>
+
+      <div class="actions">
+        <div class="act"><span class="icon">♡</span><small>3.0w</small></div>
+        <div class="act"><span class="icon">◇</span><small>歌词</small></div>
+        <div class="act"><span class="icon">↗</span><small>分享</small></div>
+        <div class="act right"><span>◉</span> 音效</div>
+      </div>
+
+      <div class="progress">
+        <div class="bar"><i></i></div>
+        <div class="times"><span>0:42</span><span>-3:07</span></div>
+        <div class="promo"><b>正在播放 · 本地文件</b><span>音效：超重低音 ›</span></div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item on"><span class="g">▤</span>资料库</div>
+      <div class="nav-item"><span class="g">◌</span>歌词</div>
+      <div class="play"><span class="pause"><i></i><i></i></span></div>
+      <div class="nav-item"><span class="g">◀◀</span>上一首</div>
+      <div class="nav-item"><span class="g">▶▶</span>下一首</div>
+    </div>
+    <div class="home"></div>
+  </div>
+</body>
+</html>

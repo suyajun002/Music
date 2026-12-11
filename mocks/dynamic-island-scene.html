@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Music 灵动岛四场景 Mock</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f8f5f8;
+      --muted: #aaa5b4;
+      --pink: #f58ab2;
+      --pink-soft: #ffd0e2;
+      --line: rgba(255, 255, 255, .13);
+      --island: #050506;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 16% 8%, rgba(245, 138, 178, .22), transparent 28rem),
+        radial-gradient(circle at 84% 84%, rgba(113, 93, 255, .20), transparent 32rem),
+        linear-gradient(135deg, #111018 0%, #17131d 48%, #0d1018 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      width: min(1500px, calc(100vw - 44px));
+      margin: 0 auto;
+      padding: 50px 0 44px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 28px;
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--pink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 3.4vw, 44px);
+      line-height: 1.08;
+      letter-spacing: -.045em;
+    }
+
+    .lede {
+      max-width: 540px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .scene {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .scene-card {
+      position: relative;
+      min-width: 0;
+      padding: 24px 22px 20px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+      box-shadow: 0 26px 70px rgba(0, 0, 0, .30);
+      overflow: hidden;
+    }
+
+    .scene-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(245, 138, 178, .13), transparent 54%);
+      pointer-events: none;
+    }
+
+    .scene-card.muted-card::before {
+      background: radial-gradient(circle at 50% 0%, rgba(129, 139, 173, .12), transparent 54%);
+    }
+
+    .scene-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .scene-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+
+    .scene-tag {
+      padding: 5px 9px;
+      border: 1px solid rgba(245, 138, 178, .30);
+      border-radius: 999px;
+      color: var(--pink-soft);
+      background: rgba(245, 138, 178, .10);
+      font-size: 10px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .muted-card .scene-tag {
+      border-color: rgba(255,255,255,.14);
+      color: #c4c8d5;
+      background: rgba(255,255,255,.055);
+    }
+
+    .phone-wrap {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      padding: 8px 0 2px;
+    }
+
+    .phone {
+      position: relative;
+      width: 274px;
+      height: 556px;
+      border: 8px solid #07070a;
+      border-radius: 46px;
+      background: #10121a;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.12),
+        0 30px 70px rgba(0,0,0,.55),
+        inset 0 0 0 2px rgba(255,255,255,.045);
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(255,255,255,.16), transparent 34%, transparent 72%, rgba(255,255,255,.06));
+      pointer-events: none;
+    }
+
+    .home-screen {
+      background:
+        radial-gradient(circle at 72% 18%, rgba(255, 199, 218, .28), transparent 20%),
+        linear-gradient(180deg, #15232d 0%, #1e3037 36%, #27454a 68%, #13252d 100%);
+    }
+
+    .home-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 78%, rgba(255,255,255,.12), transparent 28%),
+        repeating-linear-gradient(115deg, transparent 0 18px, rgba(255,255,255,.025) 18px 19px);
+      opacity: .7;
+    }
+
+    .shop-screen {
+      background:
+        linear-gradient(180deg, #f6f3ee 0%, #fffdfb 34%, #f7f4f0 100%);
+      color: #2b2426;
+    }
+
+    .audio-screen {
+      background:
+        radial-gradient(circle at 50% 18%, rgba(117, 80, 160, .55), transparent 42%),
+        linear-gradient(180deg, #10131a 0%, #111827 45%, #0b0c11 100%);
+      color: #fff;
+    }
+
+    .status {
+      position: absolute;
+      z-index: 4;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      padding: 15px 18px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+    }
+
+    .home-screen .status,
+    .audio-screen .status,
+    .paused-screen .status { color: #fff; }
+    .shop-screen .status { color: #17141a; }
+
+    .paused-screen {
+      background:
+        radial-gradient(circle at 50% 38%, rgba(133, 143, 172, .17), transparent 34%),
+        linear-gradient(180deg, #0c1118 0%, #141923 46%, #090b10 100%);
+    }
+
+    .paused-message {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      top: 185px;
+      width: 178px;
+      padding: 18px 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 20px;
+      background: rgba(255,255,255,.055);
+      text-align: center;
+      transform: translateX(-50%);
+      backdrop-filter: blur(16px);
+    }
+
+    .paused-message strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 13px;
+    }
+
+    .paused-message span {
+      color: #9299a8;
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 1px;
+    }
+
+    .signal {
+      display: flex;
+      align-items: end;
+      gap: 2px;
+      height: 10px;
+    }
+
+    .signal i {
+      display: block;
+      width: 3px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    .signal i:nth-child(1) { height: 3px; opacity: .48; }
+    .signal i:nth-child(2) { height: 5px; opacity: .62; }
+    .signal i:nth-child(3) { height: 7px; opacity: .78; }
+    .signal i:nth-child(4) { height: 10px; }
+
+    .wifi {
+      width: 13px;
+      height: 9px;
+      border: 2px solid currentColor;
+      border-bottom: 0;
+      border-radius: 13px 13px 0 0;
+      clip-path: polygon(0 0, 100% 0, 72% 100%, 58% 72%, 42% 72%, 28% 100%);
+    }
+
+    .battery {
+      position: relative;
+      width: 20px;
+      height: 9px;
+      border: 1.5px solid currentColor;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #62d47b 0 78%, transparent 78%);
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: -3px;
+      width: 2px;
+      height: 4px;
+      border-radius: 0 2px 2px 0;
+      background: currentColor;
+      opacity: .7;
+    }
+
+    .island-left,
+    .island-right {
+      position: absolute;
+      z-index: 5;
+      top: 11px;
+      height: 36px;
+      border-radius: 21px;
+      background: var(--island);
+      box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 6px 14px rgba(0,0,0,.22);
+    }
+
+    .island-left {
+      left: 56px;
+      width: 92px;
+      display: flex;
+      align-items: center;
+      padding: 0 7px;
+    }
+
+    .island-right {
+      right: 56px;
+      width: 42px;
+      display: grid;
+      place-items: center;
+    }
+
+    .mark {
+      position: relative;
+      z-index: 1;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #f8b6cf;
+    }
+
+    .mark img,
+    .mini-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mini-cover {
+      position: relative;
+      z-index: 1;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #4b5068;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset;
+    }
+
+    .home-grid {
+      position: absolute;
+      top: 108px;
+      left: 20px;
+      right: 20px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px 13px;
+    }
+
+    .app-icon {
+      display: grid;
+      justify-items: center;
+      gap: 5px;
+      color: rgba(255,255,255,.82);
+      font-size: 8px;
+      font-weight: 600;
+    }
+
+    .app-icon .tile {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border-radius: 12px;
+      box-shadow: 0 5px 12px rgba(0,0,0,.22);
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .tile.music { background: #ffd0e2; }
+    .tile.music img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
+    .tile.pdd { background: #e93b2f; color: #fff; font-size: 17px; }
+    .tile.ride { background: #20151b; color: #ff6d8a; font-size: 20px; }
+    .tile.wechat { background: #35c759; font-size: 17px; }
+    .tile.map { background: #4da3ff; font-size: 17px; }
+    .tile.photo { background: #fff; color: #f5a623; font-size: 18px; }
+    .tile.mail { background: #4c9df2; font-size: 16px; }
+    .tile.settings { background: #8e95a6; font-size: 17px; }
+
+    .dock {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 15px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 13px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 20px;
+      background: rgba(255,255,255,.12);
+      backdrop-filter: blur(14px);
+    }
+
+    .dock .tile {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 12px;
+      justify-self: center;
+      background: rgba(255,255,255,.15);
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .search-bar {
+      position: absolute;
+      top: 69px;
+      left: 16px;
+      right: 16px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 11px;
+      border-radius: 17px;
+      color: rgba(44,36,38,.46);
+      background: #efece7;
+      font-size: 10px;
+    }
+
+    .pdd-hero {
+      position: absolute;
+      top: 118px;
+      left: 16px;
+      right: 16px;
+      height: 92px;
+      overflow: hidden;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 82% 20%, rgba(255,255,255,.55), transparent 22%),
+        linear-gradient(120deg, #ffb56e, #ef6b4a 58%, #be3c33);
+      box-shadow: 0 8px 18px rgba(169, 61, 43, .14);
+    }
+
+    .pdd-hero::before {
+      content: "12.12";
+      position: absolute;
+      top: 27px;
+      left: 18px;
+      color: #fff;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -.06em;
+      text-shadow: 0 2px 8px rgba(108, 30, 22, .22);
+    }
+
+    .pdd-hero::after {
+      content: "百亿补贴 · 限时开抢";
+      position: absolute;
+      left: 19px;
+      bottom: 22px;
+      color: rgba(255,255,255,.92);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .pdd-grid {
+      position: absolute;
+      top: 226px;
+      left: 16px;
+      right: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .product {
+      overflow: hidden;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 5px 14px rgba(53, 42, 39, .07);
+    }
+
+    .product-art {
+      height: 74px;
+    }
+
+    .product:nth-child(1) .product-art { background: linear-gradient(135deg, #f1d7b8, #cd9a72); }
+    .product:nth-child(2) .product-art { background: linear-gradient(135deg, #d7e2ef, #91a8c2); }
+    .product:nth-child(3) .product-art { background: linear-gradient(135deg, #e8d6f4, #ae8ac8); }
+    .product:nth-child(4) .product-art { background: linear-gradient(135deg, #d9efe2, #87b99c); }
+
+    .product-line {
+      padding: 7px 8px 8px;
+      color: #4a3b3e;
+      font-size: 8px;
+      line-height: 1.35;
+    }
+
+    .price {
+      margin-top: 4px;
+      color: #e33b2f;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .audio-cover {
+      position: absolute;
+      top: 104px;
+      left: 50%;
+      width: 154px;
+      height: 154px;
+      transform: translateX(-50%);
+      overflow: hidden;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 34% 24%, rgba(255,255,255,.55), transparent 24%),
+        linear-gradient(135deg, #e28b9f, #7a4d91 54%, #252a4b);
+      box-shadow: 0 18px 36px rgba(0,0,0,.35);
+    }
+
+    .audio-cover::after {
+      content: "汽水音乐";
+      position: absolute;
+      left: 14px;
+      bottom: 13px;
+      color: rgba(255,255,255,.88);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .audio-title {
+      position: absolute;
+      top: 284px;
+      left: 26px;
+      right: 26px;
+      text-align: center;
+    }
+
+    .audio-title h2 {
+      margin: 0 0 5px;
+      font-size: 19px;
+      letter-spacing: -.035em;
+    }
+
+    .audio-title p {
+      margin: 0;
+      color: rgba(255,255,255,.48);
+      font-size: 10px;
+    }
+
+    .audio-progress {
+      position: absolute;
+      top: 350px;
+      left: 28px;
+      right: 28px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+    }
+
+    .audio-progress::before {
+      content: "";
+      position: absolute;
+      inset: 0 42% 0 0;
+      border-radius: inherit;
+      background: rgba(255,255,255,.86);
+    }
+
+    .audio-controls {
+      position: absolute;
+      top: 382px;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,.88);
+      font-size: 20px;
+    }
+
+    .audio-controls .play {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 50%;
+      color: #16131b;
+      background: rgba(255,255,255,.9);
+      font-size: 15px;
+    }
+
+    .audio-caption {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 30px;
+      color: rgba(255,255,255,.38);
+      font-size: 9px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .caption {
+      position: relative;
+      z-index: 1;
+      min-height: 44px;
+      margin-top: 18px;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      color: var(--muted);
+      background: rgba(255,255,255,.035);
+      font-size: 11px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .caption strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .footer-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 24px;
+      padding: 14px 16px;
+      border: 1px solid rgba(245, 138, 178, .18);
+      border-radius: 17px;
+      background: rgba(245, 138, 178, .065);
+      color: #c8c2cf;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .footer-note b {
+      color: var(--pink-soft);
+      font-weight: 700;
+    }
+
+    .dot {
+      flex: 0 0 auto;
+      width: 7px;
+      height: 7px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow: 0 0 0 4px rgba(245,138,178,.12);
+    }
+
+    @media (max-width: 1100px) {
+      .scene { grid-template-columns: 1fr; }
+      .phone-wrap { padding: 2px 0 0; }
+      header { display: block; }
+      .lede { margin-top: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <p class="eyebrow">Music × Dynamic Island</p>
+        <h1>四个场景，一套规则</h1>
+      </div>
+      <p class="lede">目标形态是「左侧图标、右侧封面分开显示」：播放中到桌面、拼多多、骑行都保持两段；别的音频 App 接管播放，或暂停后再离开 Music，岛完全收起。</p>
+    </header>
+
+    <section class="scene">
+      <article class="scene-card">
+        <div class="scene-head">
+          <h2 class="scene-title">桌面</h2>
+          <span class="scene-tag">Music 岛显示</span>
+        </div>
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="screen home-screen">
+              <div class="status">
+                <span>19:24</span>
+                <span class="status-right">
+                  <span class="signal"><i></i><i></i><i></i><i></i></span>
+                  <span class="wifi"></span>
+                  <span class="battery"></span>
+                </span>
+              </div>
+
+              <div class="island-left" aria-label="左侧 Music 图标">
+                <span class="mark"><img src="assets/music-app-icon.png" alt="Music"></span>
+              </div>
+              <div class="island-right" aria-label="右侧专辑封面">
+                <span class="mini-cover"><img src="assets/album-cover.jpg" alt="专辑封面"></span>
+              </div>
+
+              <div class="home-grid">
+                <div class="app-icon"><span class="tile music"><img src="assets/music-app-icon.png" alt=""></span><span>Music</span></div>
+                <div class="app-icon"><span class="tile pdd">拼</span><span>拼多多</span></div>
+                <div class="app-icon"><span class="tile ride">♥</span><span>骑行</span></div>
+                <div class="app-icon"><span class="tile wechat">微</span><span>微信</span></div>
+                <div class="app-icon"><span class="tile map">⌖</span><span>地图</span></div>
+                <div class="app-icon"><span class="tile photo">✿</span><span>照片</span></div>
+                <div class="app-icon"><span class="tile mail">✉</span><span>邮件</span></div>
+                <div class="app-icon"><span class="tile settings">⚙</span><span>设置</span></div>
+              </div>
+
+              <div class="dock">
+                <span class="tile">☎</span>
+                <span class="tile">✉</span>
+                <span class="tile">◎</span>
+                <span class="tile">♪</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="caption"><strong>左图标、右封面分开</strong>，两段各自独立，不合并。</div>
+      </article>
+
+      <article class="scene-card">
+        <div class="scene-head">
+          <h2 class="scene-title">打开拼多多 / 骑行</h2>
+          <span class="scene-tag">Music 岛保持</span>
+        </div>
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="screen shop-screen">
+              <div class="status">
+                <span>19:24</span>
+                <span class="status-right">
+                  <span class="signal"><i></i><i></i><i></i><i></i></span>
+                  <span class="wifi"></span>
+                  <span class="battery"></span>
+                </span>
+              </div>
+
+              <div class="island-left" aria-label="Music 岛左侧图标保持显示">
+                <span class="mark"><img src="assets/music-app-icon.png" alt="Music"></span>
+              </div>
+              <div class="island-right" aria-label="Music 岛右侧封面保持显示">
+                <span class="mini-cover"><img src="assets/album-cover.jpg" alt="专辑封面"></span>
+              </div>
+
+              <div class="search-bar">⌕ 搜索商品、店铺</div>
+              <div class="pdd-hero"></div>
+              <div class="pdd-grid">
+                <div class="product">
+                  <div class="product-art"></div>
+                  <div class="product-line">冬季加绒外套<div class="price">¥ 79.9</div></div>
+                </div>
+                <div class="product">
+                  <div class="product-art"></div>
+                  <div class="product-line">无线蓝牙耳机<div class="price">¥ 129</div></div>
+                </div>
+                <div class="product">
+                  <div class="product-art"></div>
+                  <div class="product-line">家用收纳套装<div class="price">¥ 19.9</div></div>
+                </div>
+                <div class="product">
+                  <div class="product-art"></div>
+                  <div class="product-line">水果零食组合<div class="price">¥ 39.9</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">对方不是音频 App，<strong>左右两段继续分开显示</strong>，不合并。</div>
+      </article>
+
+      <article class="scene-card muted-card">
+        <div class="scene-head">
+          <h2 class="scene-title">打开有声音的其他 App</h2>
+          <span class="scene-tag">Music 岛收起</span>
+        </div>
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="screen audio-screen">
+              <div class="status">
+                <span>19:24</span>
+                <span class="status-right">
+                  <span class="signal"><i></i><i></i><i></i><i></i></span>
+                  <span class="wifi"></span>
+                  <span class="battery"></span>
+                </span>
+              </div>
+
+              <div class="audio-cover"></div>
+              <div class="audio-title">
+                <h2>汽水音乐</h2>
+                <p>正在播放 · 其他音频 App</p>
+              </div>
+              <div class="audio-progress"></div>
+              <div class="audio-controls">
+                <span>⏮</span>
+                <span class="play">Ⅱ</span>
+                <span>⏭</span>
+              </div>
+              <div class="audio-caption">Music 自建 Live Activity 已结束<br>不再和对方/系统 Now Playing 抢灵动岛</div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">别的音频 App 接管播放后，<strong>Music 岛收起</strong>。</div>
+      </article>
+
+      <article class="scene-card muted-card">
+        <div class="scene-head">
+          <h2 class="scene-title">暂停后回到桌面 / 其他 App</h2>
+          <span class="scene-tag">Music 岛收起</span>
+        </div>
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="screen paused-screen">
+              <div class="status">
+                <span>19:24</span>
+                <span class="status-right">
+                  <span class="signal"><i></i><i></i><i></i><i></i></span>
+                  <span class="wifi"></span>
+                  <span class="battery"></span>
+                </span>
+              </div>
+
+              <div class="paused-message">
+                <strong>Music 已暂停</strong>
+                <span>离开 App 后不再保留灵动岛</span>
+              </div>
+
+              <div class="home-grid">
+                <div class="app-icon"><span class="tile music"><img src="assets/music-app-icon.png" alt=""></span><span>Music</span></div>
+                <div class="app-icon"><span class="tile pdd">拼</span><span>拼多多</span></div>
+                <div class="app-icon"><span class="tile ride">♥</span><span>骑行</span></div>
+                <div class="app-icon"><span class="tile wechat">微</span><span>微信</span></div>
+                <div class="app-icon"><span class="tile map">⌖</span><span>地图</span></div>
+                <div class="app-icon"><span class="tile photo">✿</span><span>照片</span></div>
+                <div class="app-icon"><span class="tile mail">✉</span><span>邮件</span></div>
+                <div class="app-icon"><span class="tile settings">⚙</span><span>设置</span></div>
+              </div>
+
+              <div class="dock">
+                <span class="tile">☎</span>
+                <span class="tile">✉</span>
+                <span class="tile">◎</span>
+                <span class="tile">♪</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">暂停态只在 Music 前台保留；<strong>一旦离开 App 就结束活动</strong>，不留暂停卡。</div>
+      </article>
+    </section>
+
+    <div class="footer-note">
+      <span class="dot"></span>
+      <span><b>实现口径：</b>播放中打开非音频 App 时不结束 Music Live Activity；检测到 AVAudioSession 被其他音频接管/打断时结束；暂停后进入后台也立即结束；回到 Music 且正在播放时才重新申请。</span>
+    </div>
+  </main>
+</body>
+</html>

@@ -21,3 +21,7 @@ build-release/
 
 # 本机临时构建目录
 build-*/
+
+# 图标探索产物（由 design/*.py 生成，源文件是 design/appicon.svg）
+design/icons/
+design/__pycache__/

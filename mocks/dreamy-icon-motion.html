@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>梦幻音乐图标 · 动效</title>
+<style>
+  :root{--ink:#352566;--muted:#6D5C9E}
+  *{box-sizing:border-box}
+  body{margin:0;padding:54px 48px 72px;color:var(--ink);
+       background:radial-gradient(1200px 720px at 50% -12%,#F4EDFF 0%,#E6DDF9 46%,#D8CDF3 100%);
+       font:15px/1.55 -apple-system,"PingFang SC",sans-serif}
+  h1{font-size:27px;margin:0 0 8px;letter-spacing:.01em}
+  p.sub{margin:0 0 36px;color:var(--muted);font-size:13.5px;max-width:980px}
+  .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;max-width:1250px}
+  .card{text-align:center}
+  .icon{width:100%;aspect-ratio:1;border-radius:22.5%;overflow:hidden;
+         box-shadow:0 28px 56px -22px rgba(66,38,150,.5),0 1px 0 rgba(255,255,255,.65) inset}
+  .icon svg{display:block;width:100%;height:100%}
+  .cap{margin-top:15px;font-weight:600;font-size:15px}
+  .cap span{display:block;font-weight:400;font-size:11.5px;color:#7C6BA9;margin-top:2px;letter-spacing:.03em}
+  .minirow{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:9px}
+  .mini{width:60px;height:60px;border-radius:13.5px;display:block;box-shadow:0 6px 14px -6px rgba(60,34,140,.55)}
+  .minilabel{font-size:10px;line-height:1.3;color:#8B7BB4;text-align:left;letter-spacing:.02em}
+  .note{margin:38px 0 0;font-size:12px;color:#7A6AA4;max-width:900px}
+
+  .breathe,.float,.floatSlow,.sway,.aurora,.cloudBack,.cloudFront,.twinkle,.twinkle2,.pop,.ray,.pulse,.bar{transform-box:fill-box;transform-origin:center}
+  .breathe{animation:breathe 5.2s ease-in-out infinite}
+  .float{animation:float 4.8s ease-in-out infinite}
+  .floatSlow{animation:float 7.6s ease-in-out infinite}
+  .sway{animation:sway 6.4s ease-in-out infinite}
+  .aurora{animation:aurora 18s ease-in-out infinite}
+  .cloudBack{animation:drift 14s ease-in-out infinite}
+  .cloudFront{animation:drift 9s ease-in-out infinite reverse}
+  .twinkle{animation:twinkle 3.1s ease-in-out infinite}
+  .twinkle2{animation:twinkle 4.2s ease-in-out .7s infinite}
+  .pop{animation:pop 2.6s ease-in-out infinite}
+  .ray{animation:spin 46s linear infinite}
+  .dash{animation:dash 11s linear infinite}
+  .pulse{animation:pulse 3.2s ease-out infinite}
+  .pulse.p1{animation-delay:.45s}
+  .pulse.p2{animation-delay:.9s}
+  .bar{animation:bar 1.2s ease-in-out infinite}
+  .bar:nth-child(2){animation-delay:.12s}
+  .bar:nth-child(3){animation-delay:.24s}
+  .bar:nth-child(4){animation-delay:.36s}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+  @keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+  @keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+  @keyframes aurora{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-12px) scale(1.05)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes dash{to{stroke-dashoffset:-1000}}
+  @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.84)}50%{opacity:1;transform:scale(1.14)}}
+  @keyframes pop{0%,100%{opacity:.4;transform:scale(.72)}45%{opacity:1;transform:scale(1.18)}}
+  @keyframes pulse{0%{opacity:.12;transform:scale(.9)}38%{opacity:.8}100%{opacity:0;transform:scale(1.1)}}
+  @keyframes bar{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.18)}}
+  @media (prefers-reduced-motion: reduce){svg *{animation:none !important}}
+
+</style>
+<h1>梦幻音乐图标 · 动效</h1>
+<p class="sub">同一套 SVG 几何：背景霞光 / 云层 / 主体 / 音符 / 前景星点分别独立运动，形成视差层级。每个图标下方附 60px 桌面尺寸对照。</p>
+<div class="row">
+<div class="card">
+  <div class="icon"><svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><style>
+  .breathe,.float,.floatSlow,.sway,.aurora,.cloudBack,.cloudFront,.twinkle,.twinkle2,.pop,.ray,.pulse,.bar{transform-box:fill-box;transform-origin:center}
+  .breathe{animation:breathe 5.2s ease-in-out infinite}
+  .float{animation:float 4.8s ease-in-out infinite}
+  .floatSlow{animation:float 7.6s ease-in-out infinite}
+  .sway{animation:sway 6.4s ease-in-out infinite}
+  .aurora{animation:aurora 18s ease-in-out infinite}
+  .cloudBack{animation:drift 14s ease-in-out infinite}
+  .cloudFront{animation:drift 9s ease-in-out infinite reverse}
+  .twinkle{animation:twinkle 3.1s ease-in-out infinite}
+  .twinkle2{animation:twinkle 4.2s ease-in-out .7s infinite}
+  .pop{animation:pop 2.6s ease-in-out infinite}
+  .ray{animation:spin 46s linear infinite}
+  .dash{animation:dash 11s linear infinite}
+  .pulse{animation:pulse 3.2s ease-out infinite}
+  .pulse.p1{animation-delay:.45s}
+  .pulse.p2{animation-delay:.9s}
+  .bar{animation:bar 1.2s ease-in-out infinite}
+  .bar:nth-child(2){animation-delay:.12s}
+  .bar:nth-child(3){animation-delay:.24s}
+  .bar:nth-child(4){animation-delay:.36s}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+  @keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+  @keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+  @keyframes aurora{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-12px) scale(1.05)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes dash{to{stroke-dashoffset:-1000}}
+  @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.84)}50%{opacity:1;transform:scale(1.14)}}
+  @keyframes pop{0%,100%{opacity:.4;transform:scale(.72)}45%{opacity:1;transform:scale(1.18)}}
+  @keyframes pulse{0%{opacity:.12;transform:scale(.9)}38%{opacity:.8}100%{opacity:0;transform:scale(1.1)}}
+  @keyframes bar{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.18)}}
+  @media (prefers-reduced-motion: reduce){svg *{animation:none !important}}
+</style>
+<defs>
+  <radialGradient id="abg" cx="50%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#E6D7FF"/>
+    <stop offset=".24" stop-color="#C2A5F5"/>
+    <stop offset=".52" stop-color="#9776DF"/>
+    <stop offset=".78" stop-color="#7758CA"/>
+    <stop offset="1" stop-color="#563CA4"/>
+  </radialGradient>
+  <linearGradient id="airid" gradientUnits="userSpaceOnUse" x1="70" y1="48" x2="452" y2="466">
+    <stop offset="0" stop-color="#FFD9F4"/>
+    <stop offset=".26" stop-color="#CDB9FF"/>
+    <stop offset=".5" stop-color="#9FE6FF"/>
+    <stop offset=".72" stop-color="#EFD4FF"/>
+    <stop offset="1" stop-color="#FFBFDF"/>
+  </linearGradient>
+  <linearGradient id="anote" gradientUnits="userSpaceOnUse" x1="-104" y1="-58" x2="78" y2="136">
+    <stop offset="0" stop-color="#FFFFFF"/>
+    <stop offset=".1" stop-color="#F2E4FF"/>
+    <stop offset=".3" stop-color="#C9E9FF"/>
+    <stop offset=".5" stop-color="#D8C2FF"/>
+    <stop offset=".72" stop-color="#FFC9E6"/>
+    <stop offset="1" stop-color="#9E6FD8"/>
+  </linearGradient>
+  <linearGradient id="acupOuter" x1="18%" y1="0%" x2="82%" y2="100%">
+    <stop offset="0" stop-color="#CDB8FF"/>
+    <stop offset=".34" stop-color="#9C7FE6"/>
+    <stop offset=".72" stop-color="#6E52C4"/>
+    <stop offset="1" stop-color="#55399F"/>
+  </linearGradient>
+  <linearGradient id="acupIn" x1="22%" y1="0%" x2="78%" y2="100%">
+    <stop offset="0" stop-color="#EDE0FF"/>
+    <stop offset=".28" stop-color="#D3BCFF"/>
+    <stop offset=".6" stop-color="#AA8BEC"/>
+    <stop offset=".84" stop-color="#805FD2"/>
+    <stop offset="1" stop-color="#6749B8"/>
+  </linearGradient>
+  <radialGradient id="adisc" cx="38%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#A78DEB"/>
+    <stop offset=".42" stop-color="#7E60D2"/>
+    <stop offset=".78" stop-color="#573CAB"/>
+    <stop offset="1" stop-color="#3F2A86"/>
+  </radialGradient>
+  <linearGradient id="asheen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/>
+    <stop offset=".38" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset=".72" stop-color="#FFFFFF" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="acloud" gradientUnits="userSpaceOnUse" x1="0" y1="428" x2="0" y2="516">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".96"/>
+    <stop offset=".34" stop-color="#F6EFFF" stop-opacity=".78"/>
+    <stop offset="1" stop-color="#D3BDFF" stop-opacity=".30"/>
+  </linearGradient>
+  <radialGradient id="aaurPink" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFB4EE" stop-opacity=".34"/>
+    <stop offset=".52" stop-color="#FFB4EE" stop-opacity=".13"/>
+    <stop offset="1" stop-color="#FFB4EE" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="aaurCyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#8FE4FF" stop-opacity=".28"/>
+    <stop offset=".55" stop-color="#8FE4FF" stop-opacity=".10"/>
+    <stop offset="1" stop-color="#8FE4FF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="aaurLav" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#E2CCFF" stop-opacity=".32"/>
+    <stop offset=".58" stop-color="#E2CCFF" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#E2CCFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="ahalo" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/>
+    <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="acloudRim" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+    <stop offset=".16" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset=".84" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="arayG" gradientUnits="userSpaceOnUse" cx="256" cy="246" r="232">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".40"/>
+    <stop offset=".32" stop-color="#FFFFFF" stop-opacity=".20"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="avig" cx="50%" cy="40%" r="76%">
+    <stop offset=".58" stop-color="#3D2488" stop-opacity="0"/>
+    <stop offset="1" stop-color="#37207E" stop-opacity=".34"/>
+  </radialGradient>
+  <radialGradient id="amoon" cx="38%" cy="30%" r="78%">
+    <stop offset="0" stop-color="#FFFDF4"/>
+    <stop offset=".52" stop-color="#FFEBC2"/>
+    <stop offset="1" stop-color="#EFC69F"/>
+  </radialGradient>
+  <filter id="asoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="ab1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <filter id="ab3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="ab6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="ab12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="ab20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+  <mask id="amoonMask" maskUnits="userSpaceOnUse" x="40" y="50" width="100" height="100">
+    <rect x="40" y="50" width="100" height="100" fill="#000"/>
+    <circle cx="88" cy="98" r="31" fill="#fff"/>
+    <circle cx="103" cy="87" r="27" fill="#000"/>
+  </mask>
+</defs><rect width="512" height="512" fill="url(#abg)"/>
+
+<ellipse class="aurora" cx="96" cy="112" rx="262" ry="208" fill="url(#aaurPink)"/>
+<ellipse class="aurora aurora2" cx="442" cy="158" rx="246" ry="212" fill="url(#aaurCyan)"/>
+<ellipse class="aurora aurora3" cx="258" cy="348" rx="308" ry="238" fill="url(#aaurLav)"/>
+<ellipse cx="256" cy="128" rx="272" ry="198" fill="url(#ahalo)"/>
+
+<g class="cloudBack" fill="#FFFFFF">
+  <ellipse cx="54" cy="474" rx="132" ry="54" fill-opacity=".30" filter="url(#ab12)"/>
+  <ellipse cx="232" cy="490" rx="182" ry="60" fill-opacity=".30" filter="url(#ab12)"/>
+  <ellipse cx="458" cy="470" rx="142" ry="54" fill-opacity=".30" filter="url(#ab12)"/>
+</g>
+<ellipse cx="256" cy="414" rx="176" ry="30" fill="#432A93" opacity=".30" filter="url(#ab12)"/>
+<g class="breathe">
+<path d="M112 302 A144 144 0 0 1 400 302" fill="none" stroke="#6A4CC0" stroke-opacity=".42" stroke-width="38" stroke-linecap="round" filter="url(#ab12)"/>
+<path d="M112 302 A144 144 0 0 1 400 302" fill="none" stroke="#6A4CC0" stroke-width="30" stroke-linecap="round"/>
+<path d="M112 302 A144 144 0 0 1 400 302" fill="none" stroke="url(#airid)" stroke-width="22" stroke-linecap="round"/>
+<path d="M118 296 A138 138 0 0 1 394 296" fill="none" stroke="#FFFFFF" stroke-opacity=".62" stroke-width="4" stroke-linecap="round" filter="url(#ab1)"/>
+<path d="M124 318 A132 132 0 0 1 388 318" fill="none" stroke="#5B3FAE" stroke-opacity=".28" stroke-width="4" stroke-linecap="round" filter="url(#ab1)"/>
+
+<g transform="rotate(-4 128 338.0)">
+  <rect x="89" y="286.0" width="84" height="124" rx="40" fill="#3F2789" opacity=".38" filter="url(#ab6)"/>
+  <rect x="86" y="276.0" width="84" height="124" rx="40" fill="url(#acupOuter)"/>
+  <rect x="90.5" y="280.5" width="75" height="115" rx="35.5" fill="url(#acupIn)"/>
+  <rect x="90.5" y="280.5" width="75" height="115" rx="35.5" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.6"/>
+  <rect x="100" y="298.0" width="9" height="46" rx="4.5" fill="#FFFFFF" opacity=".20" filter="url(#ab3)"/>
+  <ellipse cx="128" cy="387.0" rx="25" ry="8" fill="#4A2F9C" opacity=".30" filter="url(#ab3)"/>
+  <rect x="96" y="286.0" width="64" height="104" rx="30" fill="none" stroke="#4F349E" stroke-opacity=".20" stroke-width="2.5"/>
+  <rect x="98" y="288.0" width="60" height="100" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity=".20" stroke-width="1"/>
+</g>
+
+<g transform="rotate(4 384 338.0)">
+  <rect x="345" y="286.0" width="84" height="124" rx="40" fill="#3F2789" opacity=".38" filter="url(#ab6)"/>
+  <rect x="342" y="276.0" width="84" height="124" rx="40" fill="url(#acupOuter)"/>
+  <rect x="346.5" y="280.5" width="75" height="115" rx="35.5" fill="url(#acupIn)"/>
+  <rect x="346.5" y="280.5" width="75" height="115" rx="35.5" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.6"/>
+  <rect x="356" y="298.0" width="9" height="46" rx="4.5" fill="#FFFFFF" opacity=".20" filter="url(#ab3)"/>
+  <ellipse cx="384" cy="387.0" rx="25" ry="8" fill="#4A2F9C" opacity=".30" filter="url(#ab3)"/>
+  <rect x="352" y="286.0" width="64" height="104" rx="30" fill="none" stroke="#4F349E" stroke-opacity=".20" stroke-width="2.5"/>
+  <rect x="354" y="288.0" width="60" height="100" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity=".20" stroke-width="1"/>
+</g></g>
+
+<g transform="translate(256 318) scale(0.74)">
+  <g class="float">
+   <g class="sway">
+    <g transform="translate(0,13)" fill="#3F2789" opacity=".34">
+<rect filter="url(#asoft)" x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect filter="url(#asoft)" x="48" y="-40" width="16" height="144" rx="8"/>
+<path filter="url(#asoft)" d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path filter="url(#asoft)" d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse filter="url(#asoft)" cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse filter="url(#asoft)" cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <g fill="url(#anote)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4">
+<rect x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect x="48" y="-40" width="16" height="144" rx="8"/>
+<path d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <path d="M-50 -30 C -16 -34 16 -36 56 -38" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="-73" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 -73 103)"/>
+    <ellipse cx="42" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 42 103)"/>
+   </g>
+  </g>
+</g>
+
+<g class="cloudFront">
+  <ellipse cx="256" cy="478" rx="250" ry="44" fill="#FFFFFF" opacity=".12" filter="url(#ab20)"/>
+  <path d="M-30 512 L-30 492 C -6 476 14 470 38 476 C 42 444 72 428 98 444 C 112 414 150 410 168 438 C 186 410 226 410 242 440 C 262 414 300 416 316 444 C 338 420 374 428 384 454 C 408 438 436 448 446 470 C 474 464 502 478 542 496 L542 512 Z" fill="url(#acloud)" filter="url(#ab1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="url(#acloudRim)" stroke-width="2.6" stroke-linecap="round" filter="url(#ab1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="#5F42B4" stroke-opacity=".12" stroke-width="8" stroke-linecap="round" transform="translate(0,9)" filter="url(#ab6)"/>
+</g>
+<g>
+<circle cx="78" cy="96" r="27.2" fill="#fff" opacity="0.11" filter="url(#ab6)"/>
+<path class="twinkle" opacity="0.95" fill="#fff" d="M78 80 C80.08 90.56 83.44 93.92 94 96 C83.44 98.08 80.08 101.44 78 112 C75.92 101.44 72.56 98.08 62 96 C72.56 93.92 75.92 90.56 78 80 Z"/>
+<circle cx="424" cy="88" r="22.1" fill="#fff" opacity="0.10" filter="url(#ab6)"/>
+<path class="twinkle2" opacity="0.85" fill="#fff" d="M424 75 C425.69 83.58 428.42 86.31 437 88 C428.42 89.69 425.69 92.42 424 101 C422.31 92.42 419.58 89.69 411 88 C419.58 86.31 422.31 83.58 424 75 Z"/>
+<circle cx="356" cy="148" r="13.6" fill="#fff" opacity="0.08" filter="url(#ab6)"/>
+<path class="pop" opacity="0.7" fill="#fff" d="M356 140 C357.04 145.28 358.72 146.96 364 148 C358.72 149.04 357.04 150.72 356 156 C354.96 150.72 353.28 149.04 348 148 C353.28 146.96 354.96 145.28 356 140 Z"/>
+<circle cx="150" cy="170" r="10.2" fill="#fff" opacity="0.07" filter="url(#ab6)"/>
+<path class="twinkle" opacity="0.55" fill="#fff" d="M150 164 C150.78 167.96 152.04 169.22 156 170 C152.04 170.78 150.78 172.04 150 176 C149.22 172.04 147.96 170.78 144 170 C147.96 169.22 149.22 167.96 150 164 Z"/>
+</g>
+<rect width="512" height="512" fill="url(#avig)"/></svg></div>
+  <div class="cap">01 呼吸蓄能<span>Idle &amp; Breath</span></div>
+  <div class="minirow">
+    <img class="mini" width="60" height="60" alt="01 呼吸蓄能 60px" src="data:image/png;base64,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">
+    <span class="minilabel">60px<br>桌面尺寸</span>
+  </div>
+</div>
+<div class="card">
+  <div class="icon"><svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><style>
+  .breathe,.float,.floatSlow,.sway,.aurora,.cloudBack,.cloudFront,.twinkle,.twinkle2,.pop,.ray,.pulse,.bar{transform-box:fill-box;transform-origin:center}
+  .breathe{animation:breathe 5.2s ease-in-out infinite}
+  .float{animation:float 4.8s ease-in-out infinite}
+  .floatSlow{animation:float 7.6s ease-in-out infinite}
+  .sway{animation:sway 6.4s ease-in-out infinite}
+  .aurora{animation:aurora 18s ease-in-out infinite}
+  .cloudBack{animation:drift 14s ease-in-out infinite}
+  .cloudFront{animation:drift 9s ease-in-out infinite reverse}
+  .twinkle{animation:twinkle 3.1s ease-in-out infinite}
+  .twinkle2{animation:twinkle 4.2s ease-in-out .7s infinite}
+  .pop{animation:pop 2.6s ease-in-out infinite}
+  .ray{animation:spin 46s linear infinite}
+  .dash{animation:dash 11s linear infinite}
+  .pulse{animation:pulse 3.2s ease-out infinite}
+  .pulse.p1{animation-delay:.45s}
+  .pulse.p2{animation-delay:.9s}
+  .bar{animation:bar 1.2s ease-in-out infinite}
+  .bar:nth-child(2){animation-delay:.12s}
+  .bar:nth-child(3){animation-delay:.24s}
+  .bar:nth-child(4){animation-delay:.36s}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+  @keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+  @keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+  @keyframes aurora{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-12px) scale(1.05)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes dash{to{stroke-dashoffset:-1000}}
+  @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.84)}50%{opacity:1;transform:scale(1.14)}}
+  @keyframes pop{0%,100%{opacity:.4;transform:scale(.72)}45%{opacity:1;transform:scale(1.18)}}
+  @keyframes pulse{0%{opacity:.12;transform:scale(.9)}38%{opacity:.8}100%{opacity:0;transform:scale(1.1)}}
+  @keyframes bar{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.18)}}
+  @media (prefers-reduced-motion: reduce){svg *{animation:none !important}}
+</style>
+<defs>
+  <radialGradient id="bbg" cx="50%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#E6D7FF"/>
+    <stop offset=".24" stop-color="#C2A5F5"/>
+    <stop offset=".52" stop-color="#9776DF"/>
+    <stop offset=".78" stop-color="#7758CA"/>
+    <stop offset="1" stop-color="#563CA4"/>
+  </radialGradient>
+  <linearGradient id="birid" gradientUnits="userSpaceOnUse" x1="70" y1="48" x2="452" y2="466">
+    <stop offset="0" stop-color="#FFD9F4"/>
+    <stop offset=".26" stop-color="#CDB9FF"/>
+    <stop offset=".5" stop-color="#9FE6FF"/>
+    <stop offset=".72" stop-color="#EFD4FF"/>
+    <stop offset="1" stop-color="#FFBFDF"/>
+  </linearGradient>
+  <linearGradient id="bnote" gradientUnits="userSpaceOnUse" x1="-104" y1="-58" x2="78" y2="136">
+    <stop offset="0" stop-color="#FFFFFF"/>
+    <stop offset=".1" stop-color="#F2E4FF"/>
+    <stop offset=".3" stop-color="#C9E9FF"/>
+    <stop offset=".5" stop-color="#D8C2FF"/>
+    <stop offset=".72" stop-color="#FFC9E6"/>
+    <stop offset="1" stop-color="#9E6FD8"/>
+  </linearGradient>
+  <linearGradient id="bcupOuter" x1="18%" y1="0%" x2="82%" y2="100%">
+    <stop offset="0" stop-color="#CDB8FF"/>
+    <stop offset=".34" stop-color="#9C7FE6"/>
+    <stop offset=".72" stop-color="#6E52C4"/>
+    <stop offset="1" stop-color="#55399F"/>
+  </linearGradient>
+  <linearGradient id="bcupIn" x1="22%" y1="0%" x2="78%" y2="100%">
+    <stop offset="0" stop-color="#EDE0FF"/>
+    <stop offset=".28" stop-color="#D3BCFF"/>
+    <stop offset=".6" stop-color="#AA8BEC"/>
+    <stop offset=".84" stop-color="#805FD2"/>
+    <stop offset="1" stop-color="#6749B8"/>
+  </linearGradient>
+  <radialGradient id="bdisc" cx="38%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#A78DEB"/>
+    <stop offset=".42" stop-color="#7E60D2"/>
+    <stop offset=".78" stop-color="#573CAB"/>
+    <stop offset="1" stop-color="#3F2A86"/>
+  </radialGradient>
+  <linearGradient id="bsheen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/>
+    <stop offset=".38" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset=".72" stop-color="#FFFFFF" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="bcloud" gradientUnits="userSpaceOnUse" x1="0" y1="428" x2="0" y2="516">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".96"/>
+    <stop offset=".34" stop-color="#F6EFFF" stop-opacity=".78"/>
+    <stop offset="1" stop-color="#D3BDFF" stop-opacity=".30"/>
+  </linearGradient>
+  <radialGradient id="baurPink" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFB4EE" stop-opacity=".34"/>
+    <stop offset=".52" stop-color="#FFB4EE" stop-opacity=".13"/>
+    <stop offset="1" stop-color="#FFB4EE" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="baurCyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#8FE4FF" stop-opacity=".28"/>
+    <stop offset=".55" stop-color="#8FE4FF" stop-opacity=".10"/>
+    <stop offset="1" stop-color="#8FE4FF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="baurLav" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#E2CCFF" stop-opacity=".32"/>
+    <stop offset=".58" stop-color="#E2CCFF" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#E2CCFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="bhalo" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/>
+    <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="bcloudRim" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+    <stop offset=".16" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset=".84" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="brayG" gradientUnits="userSpaceOnUse" cx="256" cy="246" r="232">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".40"/>
+    <stop offset=".32" stop-color="#FFFFFF" stop-opacity=".20"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="bvig" cx="50%" cy="40%" r="76%">
+    <stop offset=".58" stop-color="#3D2488" stop-opacity="0"/>
+    <stop offset="1" stop-color="#37207E" stop-opacity=".34"/>
+  </radialGradient>
+  <radialGradient id="bmoon" cx="38%" cy="30%" r="78%">
+    <stop offset="0" stop-color="#FFFDF4"/>
+    <stop offset=".52" stop-color="#FFEBC2"/>
+    <stop offset="1" stop-color="#EFC69F"/>
+  </radialGradient>
+  <filter id="bsoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="bb1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <filter id="bb3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="bb6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="bb12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="bb20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+  <mask id="bmoonMask" maskUnits="userSpaceOnUse" x="40" y="50" width="100" height="100">
+    <rect x="40" y="50" width="100" height="100" fill="#000"/>
+    <circle cx="88" cy="98" r="31" fill="#fff"/>
+    <circle cx="103" cy="87" r="27" fill="#000"/>
+  </mask>
+</defs><rect width="512" height="512" fill="url(#bbg)"/>
+
+<ellipse class="aurora" cx="96" cy="112" rx="262" ry="208" fill="url(#baurPink)"/>
+<ellipse class="aurora aurora2" cx="442" cy="158" rx="246" ry="212" fill="url(#baurCyan)"/>
+<ellipse class="aurora aurora3" cx="258" cy="348" rx="308" ry="238" fill="url(#baurLav)"/>
+<ellipse cx="256" cy="128" rx="272" ry="198" fill="url(#bhalo)"/>
+
+<g class="cloudBack" fill="#FFFFFF">
+  <ellipse cx="54" cy="474" rx="132" ry="54" fill-opacity=".30" filter="url(#bb12)"/>
+  <ellipse cx="232" cy="490" rx="182" ry="60" fill-opacity=".30" filter="url(#bb12)"/>
+  <ellipse cx="458" cy="470" rx="142" ry="54" fill-opacity=".30" filter="url(#bb12)"/>
+</g>
+<path class="pulse p0" d="M93.0 277.4 A 70 70 0 0 0 93.0 398.6" fill="none" stroke="url(#birid)" stroke-opacity="0.55" stroke-width="5.0" stroke-linecap="round"/>
+<path class="pulse p0" d="M419.0 277.4 A 70 70 0 0 1 419.0 398.6" fill="none" stroke="url(#birid)" stroke-opacity="0.55" stroke-width="5.0" stroke-linecap="round"/>
+<path class="pulse p1" d="M82.0 258.3 A 92 92 0 0 0 82.0 417.7" fill="none" stroke="url(#birid)" stroke-opacity="0.36" stroke-width="4.4" stroke-linecap="round"/>
+<path class="pulse p1" d="M430.0 258.3 A 92 92 0 0 1 430.0 417.7" fill="none" stroke="url(#birid)" stroke-opacity="0.36" stroke-width="4.4" stroke-linecap="round"/>
+<path class="pulse p2" d="M71.0 239.3 A 114 114 0 0 0 71.0 436.7" fill="none" stroke="url(#birid)" stroke-opacity="0.22" stroke-width="3.8" stroke-linecap="round"/>
+<path class="pulse p2" d="M441.0 239.3 A 114 114 0 0 1 441.0 436.7" fill="none" stroke="url(#birid)" stroke-opacity="0.22" stroke-width="3.8" stroke-linecap="round"/>
+<ellipse cx="256" cy="414" rx="176" ry="30" fill="#432A93" opacity=".30" filter="url(#bb12)"/>
+<g class="breathe"><g transform="rotate(-5 256 330)">
+<path d="M112 302 A144 144 0 0 1 400 302" fill="none" stroke="#6A4CC0" stroke-opacity=".42" stroke-width="38" stroke-linecap="round" filter="url(#bb12)"/>
+<path d="M112 302 A144 144 0 0 1 400 302" fill="none" stroke="#6A4CC0" stroke-width="30" stroke-linecap="round"/>
+<path d="M112 302 A144 144 0 0 1 400 302" fill="none" stroke="url(#birid)" stroke-width="22" stroke-linecap="round"/>
+<path d="M118 296 A138 138 0 0 1 394 296" fill="none" stroke="#FFFFFF" stroke-opacity=".62" stroke-width="4" stroke-linecap="round" filter="url(#bb1)"/>
+<path d="M124 318 A132 132 0 0 1 388 318" fill="none" stroke="#5B3FAE" stroke-opacity=".28" stroke-width="4" stroke-linecap="round" filter="url(#bb1)"/>
+
+<g transform="rotate(-4 128 338.0)">
+  <rect x="89" y="286.0" width="84" height="124" rx="40" fill="#3F2789" opacity=".38" filter="url(#bb6)"/>
+  <rect x="86" y="276.0" width="84" height="124" rx="40" fill="url(#bcupOuter)"/>
+  <rect x="90.5" y="280.5" width="75" height="115" rx="35.5" fill="url(#bcupIn)"/>
+  <rect x="90.5" y="280.5" width="75" height="115" rx="35.5" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.6"/>
+  <rect x="100" y="298.0" width="9" height="46" rx="4.5" fill="#FFFFFF" opacity=".20" filter="url(#bb3)"/>
+  <ellipse cx="128" cy="387.0" rx="25" ry="8" fill="#4A2F9C" opacity=".30" filter="url(#bb3)"/>
+  <rect x="96" y="286.0" width="64" height="104" rx="30" fill="none" stroke="#4F349E" stroke-opacity=".20" stroke-width="2.5"/>
+  <rect x="98" y="288.0" width="60" height="100" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity=".20" stroke-width="1"/>
+</g>
+
+<g transform="rotate(4 384 338.0)">
+  <rect x="345" y="286.0" width="84" height="124" rx="40" fill="#3F2789" opacity=".38" filter="url(#bb6)"/>
+  <rect x="342" y="276.0" width="84" height="124" rx="40" fill="url(#bcupOuter)"/>
+  <rect x="346.5" y="280.5" width="75" height="115" rx="35.5" fill="url(#bcupIn)"/>
+  <rect x="346.5" y="280.5" width="75" height="115" rx="35.5" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.6"/>
+  <rect x="356" y="298.0" width="9" height="46" rx="4.5" fill="#FFFFFF" opacity=".20" filter="url(#bb3)"/>
+  <ellipse cx="384" cy="387.0" rx="25" ry="8" fill="#4A2F9C" opacity=".30" filter="url(#bb3)"/>
+  <rect x="352" y="286.0" width="64" height="104" rx="30" fill="none" stroke="#4F349E" stroke-opacity=".20" stroke-width="2.5"/>
+  <rect x="354" y="288.0" width="60" height="100" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity=".20" stroke-width="1"/>
+</g></g></g>
+
+<g transform="translate(250 326) scale(0.68)">
+  <g class="float">
+   <g class="sway">
+    <g transform="translate(0,13)" fill="#3F2789" opacity=".34">
+<rect filter="url(#bsoft)" x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect filter="url(#bsoft)" x="48" y="-40" width="16" height="144" rx="8"/>
+<path filter="url(#bsoft)" d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path filter="url(#bsoft)" d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse filter="url(#bsoft)" cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse filter="url(#bsoft)" cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <g fill="url(#bnote)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4">
+<rect x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect x="48" y="-40" width="16" height="144" rx="8"/>
+<path d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <path d="M-50 -30 C -16 -34 16 -36 56 -38" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="-73" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 -73 103)"/>
+    <ellipse cx="42" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 42 103)"/>
+   </g>
+  </g>
+</g>
+
+<g class="cloudFront">
+  <ellipse cx="256" cy="478" rx="250" ry="44" fill="#FFFFFF" opacity=".12" filter="url(#bb20)"/>
+  <path d="M-30 512 L-30 492 C -6 476 14 470 38 476 C 42 444 72 428 98 444 C 112 414 150 410 168 438 C 186 410 226 410 242 440 C 262 414 300 416 316 444 C 338 420 374 428 384 454 C 408 438 436 448 446 470 C 474 464 502 478 542 496 L542 512 Z" fill="url(#bcloud)" filter="url(#bb1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="url(#bcloudRim)" stroke-width="2.6" stroke-linecap="round" filter="url(#bb1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="#5F42B4" stroke-opacity=".12" stroke-width="8" stroke-linecap="round" transform="translate(0,9)" filter="url(#bb6)"/>
+</g>
+<g>
+<circle cx="92" cy="112" r="23.8" fill="#fff" opacity="0.11" filter="url(#bb6)"/>
+<path class="twinkle2" opacity="0.9" fill="#fff" d="M92 98 C93.82 107.24 96.76 110.18 106 112 C96.76 113.82 93.82 116.76 92 126 C90.18 116.76 87.24 113.82 78 112 C87.24 110.18 90.18 107.24 92 98 Z"/>
+<circle cx="420" cy="104" r="28.9" fill="#fff" opacity="0.11" filter="url(#bb6)"/>
+<path class="twinkle" opacity="0.95" fill="#fff" d="M420 87 C422.21 98.22 425.78 101.79 437 104 C425.78 106.21 422.21 109.78 420 121 C417.79 109.78 414.22 106.21 403 104 C414.22 101.79 417.79 98.22 420 87 Z"/>
+<circle cx="394" cy="196" r="11.9" fill="#fff" opacity="0.07" filter="url(#bb6)"/>
+<path class="pop" opacity="0.6" fill="#fff" d="M394 189 C394.91 193.62 396.38 195.09 401 196 C396.38 196.91 394.91 198.38 394 203 C393.09 198.38 391.62 196.91 387 196 C391.62 195.09 393.09 193.62 394 189 Z"/>
+<circle cx="130" cy="212" r="10.2" fill="#fff" opacity="0.06" filter="url(#bb6)"/>
+<path class="twinkle2" opacity="0.5" fill="#fff" d="M130 206 C130.78 209.96 132.04 211.22 136 212 C132.04 212.78 130.78 214.04 130 218 C129.22 214.04 127.96 212.78 124 212 C127.96 211.22 129.22 209.96 130 206 Z"/>
+</g>
+<rect width="512" height="512" fill="url(#bvig)"/></svg></div>
+  <div class="cap">02 音律律动<span>Rhythmic Pulse</span></div>
+  <div class="minirow">
+    <img class="mini" width="60" height="60" alt="02 音律律动 60px" src="data:image/png;base64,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">
+    <span class="minilabel">60px<br>桌面尺寸</span>
+  </div>
+</div>
+<div class="card">
+  <div class="icon"><svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><style>
+  .breathe,.float,.floatSlow,.sway,.aurora,.cloudBack,.cloudFront,.twinkle,.twinkle2,.pop,.ray,.pulse,.bar{transform-box:fill-box;transform-origin:center}
+  .breathe{animation:breathe 5.2s ease-in-out infinite}
+  .float{animation:float 4.8s ease-in-out infinite}
+  .floatSlow{animation:float 7.6s ease-in-out infinite}
+  .sway{animation:sway 6.4s ease-in-out infinite}
+  .aurora{animation:aurora 18s ease-in-out infinite}
+  .cloudBack{animation:drift 14s ease-in-out infinite}
+  .cloudFront{animation:drift 9s ease-in-out infinite reverse}
+  .twinkle{animation:twinkle 3.1s ease-in-out infinite}
+  .twinkle2{animation:twinkle 4.2s ease-in-out .7s infinite}
+  .pop{animation:pop 2.6s ease-in-out infinite}
+  .ray{animation:spin 46s linear infinite}
+  .dash{animation:dash 11s linear infinite}
+  .pulse{animation:pulse 3.2s ease-out infinite}
+  .pulse.p1{animation-delay:.45s}
+  .pulse.p2{animation-delay:.9s}
+  .bar{animation:bar 1.2s ease-in-out infinite}
+  .bar:nth-child(2){animation-delay:.12s}
+  .bar:nth-child(3){animation-delay:.24s}
+  .bar:nth-child(4){animation-delay:.36s}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+  @keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+  @keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+  @keyframes aurora{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-12px) scale(1.05)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes dash{to{stroke-dashoffset:-1000}}
+  @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.84)}50%{opacity:1;transform:scale(1.14)}}
+  @keyframes pop{0%,100%{opacity:.4;transform:scale(.72)}45%{opacity:1;transform:scale(1.18)}}
+  @keyframes pulse{0%{opacity:.12;transform:scale(.9)}38%{opacity:.8}100%{opacity:0;transform:scale(1.1)}}
+  @keyframes bar{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.18)}}
+  @media (prefers-reduced-motion: reduce){svg *{animation:none !important}}
+</style>
+<defs>
+  <radialGradient id="cbg" cx="50%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#E6D7FF"/>
+    <stop offset=".24" stop-color="#C2A5F5"/>
+    <stop offset=".52" stop-color="#9776DF"/>
+    <stop offset=".78" stop-color="#7758CA"/>
+    <stop offset="1" stop-color="#563CA4"/>
+  </radialGradient>
+  <linearGradient id="cirid" gradientUnits="userSpaceOnUse" x1="70" y1="48" x2="452" y2="466">
+    <stop offset="0" stop-color="#FFD9F4"/>
+    <stop offset=".26" stop-color="#CDB9FF"/>
+    <stop offset=".5" stop-color="#9FE6FF"/>
+    <stop offset=".72" stop-color="#EFD4FF"/>
+    <stop offset="1" stop-color="#FFBFDF"/>
+  </linearGradient>
+  <linearGradient id="cnote" gradientUnits="userSpaceOnUse" x1="-104" y1="-58" x2="78" y2="136">
+    <stop offset="0" stop-color="#FFFFFF"/>
+    <stop offset=".1" stop-color="#F2E4FF"/>
+    <stop offset=".3" stop-color="#C9E9FF"/>
+    <stop offset=".5" stop-color="#D8C2FF"/>
+    <stop offset=".72" stop-color="#FFC9E6"/>
+    <stop offset="1" stop-color="#9E6FD8"/>
+  </linearGradient>
+  <linearGradient id="ccupOuter" x1="18%" y1="0%" x2="82%" y2="100%">
+    <stop offset="0" stop-color="#CDB8FF"/>
+    <stop offset=".34" stop-color="#9C7FE6"/>
+    <stop offset=".72" stop-color="#6E52C4"/>
+    <stop offset="1" stop-color="#55399F"/>
+  </linearGradient>
+  <linearGradient id="ccupIn" x1="22%" y1="0%" x2="78%" y2="100%">
+    <stop offset="0" stop-color="#EDE0FF"/>
+    <stop offset=".28" stop-color="#D3BCFF"/>
+    <stop offset=".6" stop-color="#AA8BEC"/>
+    <stop offset=".84" stop-color="#805FD2"/>
+    <stop offset="1" stop-color="#6749B8"/>
+  </linearGradient>
+  <radialGradient id="cdisc" cx="38%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#A78DEB"/>
+    <stop offset=".42" stop-color="#7E60D2"/>
+    <stop offset=".78" stop-color="#573CAB"/>
+    <stop offset="1" stop-color="#3F2A86"/>
+  </radialGradient>
+  <linearGradient id="csheen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/>
+    <stop offset=".38" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset=".72" stop-color="#FFFFFF" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="ccloud" gradientUnits="userSpaceOnUse" x1="0" y1="428" x2="0" y2="516">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".96"/>
+    <stop offset=".34" stop-color="#F6EFFF" stop-opacity=".78"/>
+    <stop offset="1" stop-color="#D3BDFF" stop-opacity=".30"/>
+  </linearGradient>
+  <radialGradient id="caurPink" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFB4EE" stop-opacity=".34"/>
+    <stop offset=".52" stop-color="#FFB4EE" stop-opacity=".13"/>
+    <stop offset="1" stop-color="#FFB4EE" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="caurCyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#8FE4FF" stop-opacity=".28"/>
+    <stop offset=".55" stop-color="#8FE4FF" stop-opacity=".10"/>
+    <stop offset="1" stop-color="#8FE4FF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="caurLav" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#E2CCFF" stop-opacity=".32"/>
+    <stop offset=".58" stop-color="#E2CCFF" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#E2CCFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="chalo" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/>
+    <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="ccloudRim" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+    <stop offset=".16" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset=".84" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="crayG" gradientUnits="userSpaceOnUse" cx="256" cy="246" r="232">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".40"/>
+    <stop offset=".32" stop-color="#FFFFFF" stop-opacity=".20"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="cvig" cx="50%" cy="40%" r="76%">
+    <stop offset=".58" stop-color="#3D2488" stop-opacity="0"/>
+    <stop offset="1" stop-color="#37207E" stop-opacity=".34"/>
+  </radialGradient>
+  <radialGradient id="cmoon" cx="38%" cy="30%" r="78%">
+    <stop offset="0" stop-color="#FFFDF4"/>
+    <stop offset=".52" stop-color="#FFEBC2"/>
+    <stop offset="1" stop-color="#EFC69F"/>
+  </radialGradient>
+  <filter id="csoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="cb1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <filter id="cb3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="cb6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="cb12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="cb20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+  <mask id="cmoonMask" maskUnits="userSpaceOnUse" x="40" y="50" width="100" height="100">
+    <rect x="40" y="50" width="100" height="100" fill="#000"/>
+    <circle cx="88" cy="98" r="31" fill="#fff"/>
+    <circle cx="103" cy="87" r="27" fill="#000"/>
+  </mask>
+</defs><rect width="512" height="512" fill="url(#cbg)"/>
+
+<ellipse class="aurora" cx="96" cy="112" rx="262" ry="208" fill="url(#caurPink)"/>
+<ellipse class="aurora aurora2" cx="442" cy="158" rx="246" ry="212" fill="url(#caurCyan)"/>
+<ellipse class="aurora aurora3" cx="258" cy="348" rx="308" ry="238" fill="url(#caurLav)"/>
+<ellipse cx="256" cy="128" rx="272" ry="198" fill="url(#chalo)"/>
+
+<g class="cloudBack" fill="#FFFFFF">
+  <ellipse cx="54" cy="474" rx="132" ry="54" fill-opacity=".30" filter="url(#cb12)"/>
+  <ellipse cx="232" cy="490" rx="182" ry="60" fill-opacity=".30" filter="url(#cb12)"/>
+  <ellipse cx="458" cy="470" rx="142" ry="54" fill-opacity=".30" filter="url(#cb12)"/>
+</g>
+
+<ellipse cx="252" cy="382" rx="164" ry="36" fill="#3B2184" opacity=".34" filter="url(#cb12)"/>
+<g transform="translate(256 322) rotate(-14)">
+  <g transform="scale(1 .69)">
+    <circle r="166" fill="url(#cdisc)"/>
+    <circle r="166" fill="none" stroke="#2E1B68" stroke-opacity=".55" stroke-width="2.5"/>
+    <circle r="162" fill="url(#csheen)" opacity=".38"/>
+    <g fill="none" stroke="#FFFFFF">
+      <circle r="145" stroke-opacity=".15" stroke-width="1.6"/>
+      <circle r="126" stroke-opacity=".13" stroke-width="1.6"/>
+      <circle r="106" stroke-opacity=".11" stroke-width="1.6"/>
+      <circle r="86" stroke-opacity=".09" stroke-width="1.6"/>
+    </g>
+    <circle r="162" fill="none" stroke="url(#cirid)" stroke-opacity=".85" stroke-width="5"/>
+    <g class="dash" fill="none" stroke-linecap="round">
+      <circle r="153" stroke="url(#cirid)" stroke-opacity=".75" stroke-width="4" stroke-dasharray="210 783"/>
+      <circle r="134" stroke="#FFFFFF" stroke-opacity=".40" stroke-width="2" stroke-dasharray="80 787"/>
+    </g>
+    <circle r="47" fill="url(#cirid)" opacity=".92"/>
+    <circle r="47" fill="none" stroke="#FFFFFF" stroke-opacity=".62" stroke-width="1.6"/>
+    <circle r="8" fill="#36207A"/>
+    <ellipse cx="-64" cy="-92" rx="62" ry="24" fill="#FFFFFF" opacity=".14" filter="url(#cb12)" transform="rotate(-28 -64 -92)"/>
+  </g>
+</g>
+
+<g transform="translate(256 192) scale(0.68)">
+  <g class="float">
+   <g class="sway">
+    <g transform="translate(0,13)" fill="#3F2789" opacity=".34">
+<rect filter="url(#csoft)" x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect filter="url(#csoft)" x="48" y="-40" width="16" height="144" rx="8"/>
+<path filter="url(#csoft)" d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path filter="url(#csoft)" d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse filter="url(#csoft)" cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse filter="url(#csoft)" cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <g fill="url(#cnote)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4">
+<rect x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect x="48" y="-40" width="16" height="144" rx="8"/>
+<path d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <path d="M-50 -30 C -16 -34 16 -36 56 -38" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="-73" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 -73 103)"/>
+    <ellipse cx="42" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 42 103)"/>
+   </g>
+  </g>
+</g>
+<g fill="none" stroke="#FFFFFF" stroke-opacity=".20" stroke-width="2" stroke-dasharray="2 12">
+  <ellipse cx="256" cy="330" rx="222" ry="150"/>
+</g>
+
+<g class="cloudFront">
+  <ellipse cx="256" cy="478" rx="250" ry="44" fill="#FFFFFF" opacity=".12" filter="url(#cb20)"/>
+  <path d="M-30 512 L-30 492 C -6 476 14 470 38 476 C 42 444 72 428 98 444 C 112 414 150 410 168 438 C 186 410 226 410 242 440 C 262 414 300 416 316 444 C 338 420 374 428 384 454 C 408 438 436 448 446 470 C 474 464 502 478 542 496 L542 512 Z" fill="url(#ccloud)" filter="url(#cb1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="url(#ccloudRim)" stroke-width="2.6" stroke-linecap="round" filter="url(#cb1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="#5F42B4" stroke-opacity=".12" stroke-width="8" stroke-linecap="round" transform="translate(0,9)" filter="url(#cb6)"/>
+</g>
+<g>
+<circle cx="96" cy="118" r="25.5" fill="#fff" opacity="0.11" filter="url(#cb6)"/>
+<path class="twinkle" opacity="0.9" fill="#fff" d="M96 103 C97.95 112.9 101.1 116.05 111 118 C101.1 119.95 97.95 123.1 96 133 C94.05 123.1 90.9 119.95 81 118 C90.9 116.05 94.05 112.9 96 103 Z"/>
+<circle cx="414" cy="96" r="20.4" fill="#fff" opacity="0.10" filter="url(#cb6)"/>
+<path class="twinkle2" opacity="0.8" fill="#fff" d="M414 84 C415.56 91.92 418.08 94.44 426 96 C418.08 97.56 415.56 100.08 414 108 C412.44 100.08 409.92 97.56 402 96 C409.92 94.44 412.44 91.92 414 84 Z"/>
+<circle cx="358" cy="168" r="11.9" fill="#fff" opacity="0.07" filter="url(#cb6)"/>
+<path class="pop" opacity="0.6" fill="#fff" d="M358 161 C358.91 165.62 360.38 167.09 365 168 C360.38 168.91 358.91 170.38 358 175 C357.09 170.38 355.62 168.91 351 168 C355.62 167.09 357.09 165.62 358 161 Z"/>
+<circle cx="146" cy="286" r="10.2" fill="#fff" opacity="0.06" filter="url(#cb6)"/>
+<path class="twinkle2" opacity="0.5" fill="#fff" d="M146 280 C146.78 283.96 148.04 285.22 152 286 C148.04 286.78 146.78 288.04 146 292 C145.22 288.04 143.96 286.78 140 286 C143.96 285.22 145.22 283.96 146 280 Z"/>
+</g>
+<rect width="512" height="512" fill="url(#cvig)"/></svg></div>
+  <div class="cap">03 旋律流转<span>Swirling Harmony</span></div>
+  <div class="minirow">
+    <img class="mini" width="60" height="60" alt="03 旋律流转 60px" src="data:image/png;base64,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">
+    <span class="minilabel">60px<br>桌面尺寸</span>
+  </div>
+</div>
+<div class="card">
+  <div class="icon"><svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><style>
+  .breathe,.float,.floatSlow,.sway,.aurora,.cloudBack,.cloudFront,.twinkle,.twinkle2,.pop,.ray,.pulse,.bar{transform-box:fill-box;transform-origin:center}
+  .breathe{animation:breathe 5.2s ease-in-out infinite}
+  .float{animation:float 4.8s ease-in-out infinite}
+  .floatSlow{animation:float 7.6s ease-in-out infinite}
+  .sway{animation:sway 6.4s ease-in-out infinite}
+  .aurora{animation:aurora 18s ease-in-out infinite}
+  .cloudBack{animation:drift 14s ease-in-out infinite}
+  .cloudFront{animation:drift 9s ease-in-out infinite reverse}
+  .twinkle{animation:twinkle 3.1s ease-in-out infinite}
+  .twinkle2{animation:twinkle 4.2s ease-in-out .7s infinite}
+  .pop{animation:pop 2.6s ease-in-out infinite}
+  .ray{animation:spin 46s linear infinite}
+  .dash{animation:dash 11s linear infinite}
+  .pulse{animation:pulse 3.2s ease-out infinite}
+  .pulse.p1{animation-delay:.45s}
+  .pulse.p2{animation-delay:.9s}
+  .bar{animation:bar 1.2s ease-in-out infinite}
+  .bar:nth-child(2){animation-delay:.12s}
+  .bar:nth-child(3){animation-delay:.24s}
+  .bar:nth-child(4){animation-delay:.36s}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+  @keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+  @keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+  @keyframes aurora{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-12px) scale(1.05)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes dash{to{stroke-dashoffset:-1000}}
+  @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.84)}50%{opacity:1;transform:scale(1.14)}}
+  @keyframes pop{0%,100%{opacity:.4;transform:scale(.72)}45%{opacity:1;transform:scale(1.18)}}
+  @keyframes pulse{0%{opacity:.12;transform:scale(.9)}38%{opacity:.8}100%{opacity:0;transform:scale(1.1)}}
+  @keyframes bar{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.18)}}
+  @media (prefers-reduced-motion: reduce){svg *{animation:none !important}}
+</style>
+<defs>
+  <radialGradient id="dbg" cx="50%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#E6D7FF"/>
+    <stop offset=".24" stop-color="#C2A5F5"/>
+    <stop offset=".52" stop-color="#9776DF"/>
+    <stop offset=".78" stop-color="#7758CA"/>
+    <stop offset="1" stop-color="#563CA4"/>
+  </radialGradient>
+  <linearGradient id="dirid" gradientUnits="userSpaceOnUse" x1="70" y1="48" x2="452" y2="466">
+    <stop offset="0" stop-color="#FFD9F4"/>
+    <stop offset=".26" stop-color="#CDB9FF"/>
+    <stop offset=".5" stop-color="#9FE6FF"/>
+    <stop offset=".72" stop-color="#EFD4FF"/>
+    <stop offset="1" stop-color="#FFBFDF"/>
+  </linearGradient>
+  <linearGradient id="dnote" gradientUnits="userSpaceOnUse" x1="-104" y1="-58" x2="78" y2="136">
+    <stop offset="0" stop-color="#FFFFFF"/>
+    <stop offset=".1" stop-color="#F2E4FF"/>
+    <stop offset=".3" stop-color="#C9E9FF"/>
+    <stop offset=".5" stop-color="#D8C2FF"/>
+    <stop offset=".72" stop-color="#FFC9E6"/>
+    <stop offset="1" stop-color="#9E6FD8"/>
+  </linearGradient>
+  <linearGradient id="dcupOuter" x1="18%" y1="0%" x2="82%" y2="100%">
+    <stop offset="0" stop-color="#CDB8FF"/>
+    <stop offset=".34" stop-color="#9C7FE6"/>
+    <stop offset=".72" stop-color="#6E52C4"/>
+    <stop offset="1" stop-color="#55399F"/>
+  </linearGradient>
+  <linearGradient id="dcupIn" x1="22%" y1="0%" x2="78%" y2="100%">
+    <stop offset="0" stop-color="#EDE0FF"/>
+    <stop offset=".28" stop-color="#D3BCFF"/>
+    <stop offset=".6" stop-color="#AA8BEC"/>
+    <stop offset=".84" stop-color="#805FD2"/>
+    <stop offset="1" stop-color="#6749B8"/>
+  </linearGradient>
+  <radialGradient id="ddisc" cx="38%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#A78DEB"/>
+    <stop offset=".42" stop-color="#7E60D2"/>
+    <stop offset=".78" stop-color="#573CAB"/>
+    <stop offset="1" stop-color="#3F2A86"/>
+  </radialGradient>
+  <linearGradient id="dsheen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/>
+    <stop offset=".38" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset=".72" stop-color="#FFFFFF" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="dcloud" gradientUnits="userSpaceOnUse" x1="0" y1="428" x2="0" y2="516">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".96"/>
+    <stop offset=".34" stop-color="#F6EFFF" stop-opacity=".78"/>
+    <stop offset="1" stop-color="#D3BDFF" stop-opacity=".30"/>
+  </linearGradient>
+  <radialGradient id="daurPink" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFB4EE" stop-opacity=".34"/>
+    <stop offset=".52" stop-color="#FFB4EE" stop-opacity=".13"/>
+    <stop offset="1" stop-color="#FFB4EE" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="daurCyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#8FE4FF" stop-opacity=".28"/>
+    <stop offset=".55" stop-color="#8FE4FF" stop-opacity=".10"/>
+    <stop offset="1" stop-color="#8FE4FF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="daurLav" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#E2CCFF" stop-opacity=".32"/>
+    <stop offset=".58" stop-color="#E2CCFF" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#E2CCFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="dhalo" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/>
+    <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="dcloudRim" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+    <stop offset=".16" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset=".84" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="drayG" gradientUnits="userSpaceOnUse" cx="256" cy="246" r="232">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".40"/>
+    <stop offset=".32" stop-color="#FFFFFF" stop-opacity=".20"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="dvig" cx="50%" cy="40%" r="76%">
+    <stop offset=".58" stop-color="#3D2488" stop-opacity="0"/>
+    <stop offset="1" stop-color="#37207E" stop-opacity=".34"/>
+  </radialGradient>
+  <radialGradient id="dmoon" cx="38%" cy="30%" r="78%">
+    <stop offset="0" stop-color="#FFFDF4"/>
+    <stop offset=".52" stop-color="#FFEBC2"/>
+    <stop offset="1" stop-color="#EFC69F"/>
+  </radialGradient>
+  <filter id="dsoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="db1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <filter id="db3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="db6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="db12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="db20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+  <mask id="dmoonMask" maskUnits="userSpaceOnUse" x="40" y="50" width="100" height="100">
+    <rect x="40" y="50" width="100" height="100" fill="#000"/>
+    <circle cx="88" cy="98" r="31" fill="#fff"/>
+    <circle cx="103" cy="87" r="27" fill="#000"/>
+  </mask>
+</defs><rect width="512" height="512" fill="url(#dbg)"/>
+
+<ellipse class="aurora" cx="96" cy="112" rx="262" ry="208" fill="url(#daurPink)"/>
+<ellipse class="aurora aurora2" cx="442" cy="158" rx="246" ry="212" fill="url(#daurCyan)"/>
+<ellipse class="aurora aurora3" cx="258" cy="348" rx="308" ry="238" fill="url(#daurLav)"/>
+<ellipse cx="256" cy="128" rx="272" ry="198" fill="url(#dhalo)"/>
+
+<g class="ray" fill="none" stroke="url(#drayG)" stroke-linecap="round">
+  <path d="M256 246V62" stroke-width="11"/>
+  <path d="M256 246L370 102" stroke-width="8"/>
+  <path d="M256 246L142 102" stroke-width="8"/>
+  <path d="M256 246L424 170" stroke-width="6"/>
+  <path d="M256 246L88 170" stroke-width="6"/>
+  <path d="M256 246L442 266" stroke-width="5"/>
+  <path d="M256 246L70 266" stroke-width="5"/>
+</g>
+<circle cx="256" cy="246" r="64" fill="#FFFFFF" opacity=".22" filter="url(#db20)"/>
+<circle cx="256" cy="246" r="7" fill="#FFFFFF" opacity=".62"/>
+
+<g class="cloudBack" fill="#FFFFFF">
+  <ellipse cx="54" cy="474" rx="132" ry="54" fill-opacity=".30" filter="url(#db12)"/>
+  <ellipse cx="232" cy="490" rx="182" ry="60" fill-opacity=".30" filter="url(#db12)"/>
+  <ellipse cx="458" cy="470" rx="142" ry="54" fill-opacity=".30" filter="url(#db12)"/>
+</g>
+
+<g class="floatSlow">
+  <circle cx="88" cy="98" r="48" fill="#FFF2C4" opacity=".30" filter="url(#db12)"/>
+  <circle cx="88" cy="98" r="31" fill="url(#dmoon)" mask="url(#dmoonMask)"/>
+</g>
+<circle cx="256" cy="268" r="132" fill="none" stroke="#FFFFFF" stroke-opacity=".24" stroke-width="2" stroke-dasharray="3 13"/>
+
+<g transform="translate(256 280) scale(0.9)">
+  <g class="breathe">
+   <g class="sway">
+    <g transform="translate(0,13)" fill="#3F2789" opacity=".34">
+<rect filter="url(#dsoft)" x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect filter="url(#dsoft)" x="48" y="-40" width="16" height="144" rx="8"/>
+<path filter="url(#dsoft)" d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path filter="url(#dsoft)" d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse filter="url(#dsoft)" cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse filter="url(#dsoft)" cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <g fill="url(#dnote)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4">
+<rect x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect x="48" y="-40" width="16" height="144" rx="8"/>
+<path d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <path d="M-50 -30 C -16 -34 16 -36 56 -38" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="-73" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 -73 103)"/>
+    <ellipse cx="42" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 42 103)"/>
+   </g>
+  </g>
+</g>
+
+<g class="cloudFront">
+  <ellipse cx="256" cy="478" rx="250" ry="44" fill="#FFFFFF" opacity=".12" filter="url(#db20)"/>
+  <path d="M-30 512 L-30 492 C -6 476 14 470 38 476 C 42 444 72 428 98 444 C 112 414 150 410 168 438 C 186 410 226 410 242 440 C 262 414 300 416 316 444 C 338 420 374 428 384 454 C 408 438 436 448 446 470 C 474 464 502 478 542 496 L542 512 Z" fill="url(#dcloud)" filter="url(#db1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="url(#dcloudRim)" stroke-width="2.6" stroke-linecap="round" filter="url(#db1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="#5F42B4" stroke-opacity=".12" stroke-width="8" stroke-linecap="round" transform="translate(0,9)" filter="url(#db6)"/>
+</g>
+<g>
+<circle cx="150" cy="138" r="23.8" fill="#fff" opacity="0.11" filter="url(#db6)"/>
+<path class="twinkle2" opacity="0.9" fill="#fff" d="M150 124 C151.82 133.24 154.76 136.18 164 138 C154.76 139.82 151.82 142.76 150 152 C148.18 142.76 145.24 139.82 136 138 C145.24 136.18 148.18 133.24 150 124 Z"/>
+<circle cx="392" cy="122" r="30.6" fill="#fff" opacity="0.11" filter="url(#db6)"/>
+<path class="twinkle" opacity="0.95" fill="#fff" d="M392 104 C394.34 115.88 398.12 119.66 410 122 C398.12 124.34 394.34 128.12 392 140 C389.66 128.12 385.88 124.34 374 122 C385.88 119.66 389.66 115.88 392 104 Z"/>
+<circle cx="424" cy="262" r="13.6" fill="#fff" opacity="0.08" filter="url(#db6)"/>
+<path class="pop" opacity="0.65" fill="#fff" d="M424 254 C425.04 259.28 426.72 260.96 432 262 C426.72 263.04 425.04 264.72 424 270 C422.96 264.72 421.28 263.04 416 262 C421.28 260.96 422.96 259.28 424 254 Z"/>
+<circle cx="186" cy="350" r="11.9" fill="#fff" opacity="0.07" filter="url(#db6)"/>
+<path class="twinkle" opacity="0.55" fill="#fff" d="M186 343 C186.91 347.62 188.38 349.09 193 350 C188.38 350.91 186.91 352.38 186 357 C185.09 352.38 183.62 350.91 179 350 C183.62 349.09 185.09 347.62 186 343 Z"/>
+</g>
+<rect width="512" height="512" fill="url(#dvig)"/></svg></div>
+  <div class="cap">04 梦幻绽放<span>Sparkle &amp; Loop</span></div>
+  <div class="minirow">
+    <img class="mini" width="60" height="60" alt="04 梦幻绽放 60px" src="data:image/png;base64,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utrGSb3HPJbNt6/69vVb3+fyatsuj3W4hu5f9+svzl97drq40YuP76o43TAursfjp/XRDx797Kev3n92tV0xwa8/e/vJz7vnXOzeODC9MReODttJJ3Jmbdtvf/T49Rfn27e9bWO9fri4rKubMe/TsnS8SEFTJTt938fOihCZ4P51tkvOeN4u3cEkAuaeX/38btt4+aiWzN1nv/ryrIF3n22P3nmKyWknfvz0yXvvX/74L5/vr5fTsm1nLuM149Hu7lFlhjdPtp7Iab0USomEEtzfZmpyEd1anhJy5m3WU41D0REgbedc57PxlXU5xB4YsOru7ZLqq4b5+ovdE90zUE/P/QzVzeP68Lvv/PgvfwWGFfcxzHHH3ePq+vTknYvLqxNJNG3MvQG621WiZ6MqK8HHQlwrrU3wgSAOgnp4AXREvH4wX71XyWyvt1leywhYRjtjVNtRQO1v5icv756+s/3+P/p67J558+r+1au7L764/fz5Ocn48KN3tzFGFTdmx939NDQapVJFBZJVR7SkyJZEeoXh1rFvY4KlXPPVVic5zuNkGSEpKh6C9tDQdoDpbnvm/jzbnuf88u/fmGvRhCpcXG7Pno0nT66ef/pyvHxxv130ViJ5ebndvjmnt95Sdezc63g3KC17sIaQOOyM2+mHx21HkRD/348HxYeEikoiyLU9wjGa7jjp2ed7n/fp9j6TbgfTe++Z53aswuXFxdjnBNBDVfRdxix3xqlGNcXfBC2th0rCekcBBD3R/fB+kFyN+xD5/5tpHOu1JACFKkpYy34vw2zY3vfs53k+T6+Hj6v13Ifm2LOf+3zex92bOTdTKImqMXj/dp4uq4ZWuFV1PB18eDV4GLmZmOtBxXpNdlj09azhNxW9NnlcOpT4jUHQsS7m0sxw9r33+973mXh24Ew/VJDddox97/8LI97IxvX0DFIAAAAASUVORK5CYII=">
+    <span class="minilabel">60px<br>桌面尺寸</span>
+  </div>
+</div></div>
+<p class="note">iOS 桌面图标本身是静态的；这套动效用于图标概念演示，也可直接复用到启动页、播放页或灵动岛。静态 1024 导出与下方 60px 图使用同一份几何。</p>
+</html>

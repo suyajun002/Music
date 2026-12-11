@@ -1,4 +1,4 @@
-// 用途：资料库主页（对齐音乐 App 的「歌曲」列表）：封面缩略图、可排序、可滑动删除。
+// 用途：播放列表主页（汽水音乐式）：继续播放卡、歌曲卡片列表、底部三栏导航；保留排序/滑删/跳过前奏。
 import SwiftUI
 
 enum LibrarySortOrder: String, CaseIterable, Identifiable {
@@ -9,20 +9,7 @@ enum LibrarySortOrder: String, CaseIterable, Identifiable {
 }
 
 private enum LibraryLayout {
-    static let rowContentTop: CGFloat = 12.8
-    static let artworkSize: CGFloat = 52
-}
-
-private enum LibraryScrollOffset {
-    static let space = "library-scroll"
-}
-
-private struct LibraryScrollOffsetKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
+    static let artworkSize: CGFloat = 64
 }
 
 struct LibraryView: View {
@@ -30,8 +17,6 @@ struct LibraryView: View {
     @EnvironmentObject private var player: MediaPlayer
     @Binding var showsSettings: Bool
     @State private var sort: LibrarySortOrder = .recent
-    /// 「转视频」从底部玩偶的菜单直接打开，和「设置」同级。
-    @State private var showsConvert = false
     /// 正在设跳过的那首。非 nil 时弹编辑框。
     @State private var skipEditing: MediaItem?
     /// 编辑框里的起点秒数（文本）。用文本而不是数字：用户可能想打「12」「12.5」，
@@ -42,21 +27,12 @@ struct LibraryView: View {
     /// `IntroSkip` 是 `ObservableObject`，改完这里会自己重画 ——
     /// 不再需要「手动 bump 一个计数器、给列表换 identity」那种会让搜索框被重置的写法。
     @ObservedObject private var introSkip = IntroSkip.shared
-    @StateObject private var beast = ScrollBeastController()
     /// 编辑框里正在试听的那一组的区间，用来画进度、判断按钮该显示「试听」还是「停止」。
-    /// **播放本身走 `MediaPlayer`**：它已经有一条完整的链路（AVPlayer、锁屏、灵动岛、
-    /// 萌宠），试听要的就是「跟真放一样，只是区间不同」。另开一路 AVPlayer 要多养一套，
+    /// **播放本身走 `MediaPlayer`**：它已经有一条完整的链路（AVPlayer、锁屏、灵动岛），
+    /// 试听要的就是「跟真放一样，只是区间不同」。另开一路 AVPlayer 要多养一套，
     /// 还得处理「两路声音谁说了算」—— 见 `MediaPlayer.preview`。
     @State private var previewing: (from: Double, to: Double)?
-    /// 模拟器验收用：不用真的放一首歌，也能让玩偶进入「播放中」。
-    private var beastIsPlaying: Bool {
-#if DEBUG
-        if ProcessInfo.processInfo.environment["D2M_BEAST_PLAY"] == "1" {
-            return true
-        }
-#endif
-        return player.isPlaying
-    }
+    @State private var showsHomeMenu = false
 
     private var items: [MediaItem] {
         let base = service.library.items
@@ -66,140 +42,157 @@ struct LibraryView: View {
         }
     }
 
+    private var currentItem: MediaItem? {
+        guard let id = player.currentID else { return nil }
+        return service.library.items.first { $0.id == id }
+    }
+
+    private var featuredItem: MediaItem? {
+        currentItem ?? items.first
+    }
+
+    private var currentArtworkURL: URL? {
+        currentItem.flatMap { service.library.artworkURL(for: $0) }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-                Group {
-                    if service.library.items.isEmpty {
-                        LibraryEmptyState()
+            header
+
+            List {
+                Section {
+                    if let item = featuredItem {
+                        LibraryHeroCard(
+                            item: item,
+                            isCurrent: item.id == player.currentID,
+                            isPlaying: player.isPlaying,
+                            progress: item.id == player.currentID ? player.progress : 0,
+                            elapsedText: item.id == player.currentID ? player.elapsedText : "0:00",
+                            remainingText: item.id == player.currentID ? player.remainingText : item.durationText,
+                            onOpen: { open(item) },
+                            onPlay: { toggle(item) },
+                            onNext: { player.next() }
+                        )
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     } else {
-                        List {
-                        Section {
-                            GeometryReader { proxy in
-                                Color.clear.preference(
-                                    key: LibraryScrollOffsetKey.self,
-                                    value: -proxy.frame(in: .named(LibraryScrollOffset.space)).minY
-                                )
-                            }
-                            .frame(height: 0)
-                            .listRowInsets(EdgeInsets())
+                        LibraryEmptyState { showsSettings = true }
+                            .listRowInsets(EdgeInsets(top: 20, leading: 16, bottom: 20, trailing: 16))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
+                    }
+                }
 
-                            ForEach(items) { item in
-                                row(item)
-                                    // 首屏 10 首。底部控制条占 52pt，行高保持约 78pt。
-                                    .listRowInsets(EdgeInsets(top: LibraryLayout.rowContentTop, leading: 16, bottom: LibraryLayout.rowContentTop, trailing: 16))
-                                    // 左滑：跳过前奏 + 删除。用 `swipeActions` 而不是原来的
-                                    // `.onDelete` —— `.onDelete` 只能出「删除」一个动作，
-                                    // 加不了第二项。
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                        Button(role: .destructive) {
-                                            service.delete(item)
-                                        } label: {
-                                            Label("删除", systemImage: "trash")
-                                        }
-                                        Button {
-                                            beginSkipEdit(item)
-                                        } label: {
-                                            Label(
-                                                skipActionLabel(item),
-                                                systemImage: IntroSkip.shared.hasAny(for: item.id)
-                                                    ? "scissors.badge.ellipsis" : "scissors"
-                                            )
-                                        }
-                                        .tint(.orange)
+                if !items.isEmpty {
+                    Section {
+                        ForEach(items) { item in
+                            row(item)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        service.delete(item)
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
                                     }
-                            }
-                        } footer: {
-                            Text("\(service.library.items.count) 首 · 共 \(totalText)")
+                                    Button {
+                                        beginSkipEdit(item)
+                                    } label: {
+                                        Label(
+                                            skipActionLabel(item),
+                                            systemImage: IntroSkip.shared.hasAny(for: item.id)
+                                                ? "scissors.badge.ellipsis" : "scissors"
+                                        )
+                                    }
+                                    .tint(.orange)
+                                }
                         }
-                        .listRowBackground(Color.clear)
+                    } header: {
+                        HStack {
+                            Text(sort == .recent ? "最近添加" : "标题排序")
+                            Spacer()
+                            Text("\(items.count) 首 · \(totalText)")
                         }
-                        // 歌单容器铺满屏幕宽度：不做 iOS 26 inset-grouped 的圆角卡片，列表直接内嵌在页面里。
-                        .listStyle(.plain)
-                        // 去掉 List 默认的内容上边距；顶部只留安全区，也就是灵动岛本身的距离。
-                        .libraryListInsets()
-                        .scrollContentBackground(.hidden)
-                        .coordinateSpace(name: LibraryScrollOffset.space)
-                        .background {
-                            TopBackdrop()
-                                .ignoresSafeArea()
-                        }
-                        // 首屏只露 10 首。列表滚到可视区底部时，第 11 行的封面顶边会露出
-                        // 一条；用同色遮罩切掉，不改变前 10 行的行高。
-                        .overlay(alignment: .bottom) {
-                            TopBackdrop.bottomColor
-                                .frame(height: 10)
-                                .allowsHitTesting(false)
-                        }
-                        .onPreferenceChange(LibraryScrollOffsetKey.self) { offset in
-                            beast.consume(offset: offset)
-                        }
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.44))
+                        .textCase(nil)
+                        .padding(.horizontal, 4)
                     }
                 }
             }
-            .background {
-                TopBackdrop()
-                    .ignoresSafeArea()
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                beastControls
-                    .frame(height: ScrollBeastView.barHeight)
-                    .background {
-                        TopBackdrop.bottomColor
-                            .ignoresSafeArea(edges: .bottom)
-                    }
-            }
-#if DEBUG
-            .task {
-                guard let demo = ProcessInfo.processInfo.environment["D2M_BEAST_DEMO"] else { return }
-                let action: ScrollBeastAction = demo == "spit" ? .spit : .swallow
-                while !Task.isCancelled {
-                    beast.runDemo(action)
-                    try? await Task.sleep(for: .milliseconds(350))
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .scrollIndicators(.hidden)
+            .libraryListInsets()
+        }
+        .background(LibraryBackdrop(artworkURL: currentArtworkURL))
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            bottomBar
+        }
+        .preferredColorScheme(.dark)
+        .confirmationDialog("资料库", isPresented: $showsHomeMenu, titleVisibility: .hidden) {
+            Button("按最近添加排序") { sort = .recent }
+            Button("按标题排序") { sort = .title }
+            Button("设置") { showsSettings = true }
+            Button("取消", role: .cancel) {}
+        }
+        .sheet(item: $skipEditing) { item in
+            skipEditor(item)
+                .presentationDetents([.medium, .large])
+                .onDisappear {
+                    player.endPreview()
+                    previewing = nil
                 }
-            }
-#endif
-            // 左滑「跳过前奏」弹的编辑框。用 `sheet(item:)` 而不是 `.alert`：
-            // alert 里塞 TextField 是能塞，但布局被系统框死、也放不下「试听一下」这类按钮。
-            .sheet(item: $skipEditing) { item in
-                skipEditor(item)
-                    // 两张输入框 + 试听 + 预览 + 按钮，320 放不下（会被压成滚动条挤在一起）
-                    .presentationDetents([.medium, .large])
-                    // 关掉编辑框就收掉试听状态。**必须显式收**：不收的话
-                    // `MediaPlayer` 会一直以为自己在试听 —— 进度条刻度、剩余时间、
-                    // 到点不切歌都还按试听区间算，退出编辑框后播放就"卡"在那个区间里。
-                    .onDisappear {
-                        player.endPreview()
-                        previewing = nil
-                    }
-            }
-            .sheet(isPresented: $showsConvert) {
-                // 不额外放「完成」：往下滑就能关，顶部只留转换页自己的「清除」。
-                NavigationStack {
-                    ConvertView()
-                }
-                .environmentObject(service)
-                .environmentObject(player)
         }
     }
 
-    private var beastControls: some View {
-        ScrollBeastView(
-            controller: beast,
-            sort: $sort,
-            isPlaying: beastIsPlaying,
-            canSort: !service.library.items.isEmpty,
-            canPrevious: player.currentID != nil,
-            canNext: player.hasNext,
-            onPrevious: { player.previous() },
-            onNext: { player.next() },
-            onTogglePlayback: { player.toggle() },
-            onSettings: { showsSettings = true },
-            onShuffle: { player.setMode(.shuffle) },
-            onSequence: { player.setMode(.sequence) },
-            onConvert: { showsConvert = true }
+    private var header: some View {
+        HStack(spacing: 14) {
+            Button {
+                showsHomeMenu = true
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 20, weight: .semibold))
+                    .frame(width: 34, height: 34)
+            }
+
+            Spacer(minLength: 8)
+
+            if let item = currentItem {
+                Button {
+                    player.isExpanded = true
+                } label: {
+                    ArtworkView(url: service.library.artworkURL(for: item), size: 30, corner: 15)
+                }
+                .accessibilityLabel("打开正在播放")
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+    }
+
+    private var bottomBar: some View {
+        LibraryBottomBar(
+            isPlaying: player.isPlaying,
+            onPlay: { if let item = featuredItem { toggle(item) } },
+            onSettings: { showsSettings = true }
         )
+    }
+
+    private func open(_ item: MediaItem) {
+        if player.currentID != item.id {
+            service.play(item)
+        }
+        player.isExpanded = true
+    }
+
+    private func toggle(_ item: MediaItem) {
+        if player.currentID == item.id {
+            player.toggle()
+        } else {
+            service.play(item)
+        }
     }
 
     // MARK: - 跳过开头 / 结尾
@@ -442,46 +435,67 @@ struct LibraryView: View {
     private func row(_ item: MediaItem) -> some View {
         Button {
             service.play(item)
-            player.isExpanded = true
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
                 ArtworkView(
                     url: service.library.artworkURL(for: item),
                     size: LibraryLayout.artworkSize,
-                    corner: 5
+                    corner: 14
                 )
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(item.title)
-                        .font(.body)
-                        .foregroundStyle(isCurrent(item) ? Color.accentColor : .primary)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
                         .lineLimit(1)
-                    Text(service.library.subtitle(for: item))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+
+                    HStack(spacing: 5) {
+                        Text(item.artist?.isEmpty == false ? item.artist! : "未知歌手")
+                            .lineLimit(1)
+                        Text("·")
+                        Text(service.library.subtitle(for: item))
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.48))
+
+                    if let skip = skipBadge(item) {
+                        Text(skip)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.orange.opacity(0.92))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.orange.opacity(0.14), in: Capsule())
+                    }
                 }
 
                 Spacer(minLength: 8)
 
-                // 设了跳过的歌标一下：不然用户会以为「怎么这首开头没了」是文件坏了。
-                // 只读状态、不占交互 —— 左边划一下才是改它的入口。
-                if let skip = skipBadge(item) {
-                    Text(skip)
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.orange.opacity(0.14), in: Capsule())
-                }
-
                 if isCurrent(item), player.isPlaying {
                     Image(systemName: "waveform")
-                        .foregroundStyle(.tint)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.white)
+                } else {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.38))
+                }
+            }
+            .padding(12)
+            .background(
+                isCurrent(item) ? Color.white.opacity(0.10) : Color.white.opacity(0.055),
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                if isCurrent(item) {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(.white.opacity(0.16), lineWidth: 0.5)
                 }
             }
         }
         .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 
     private func isCurrent(_ item: MediaItem) -> Bool {
@@ -498,21 +512,33 @@ struct LibraryView: View {
 }
 
 private struct LibraryEmptyState: View {
+    let onOpenSettings: () -> Void
+
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             Image(systemName: "music.note.list")
                 .font(.system(size: 44))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.42))
             Text("资料库是空的")
                 .font(.title3.weight(.semibold))
-            Text("点底部玩偶打开「转视频」贴一条链接下载，或把音频/视频文件放进 App 的「文件」目录，都会自动出现在这里")
+                .foregroundStyle(.white)
+            Text("去「设置 → 转视频」贴一条链接下载，或把音频/视频文件放进 App 的「文件」目录，都会自动出现在这里")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.52))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
+            Button(action: onOpenSettings) {
+                Label("去设置", systemImage: "gearshape")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 10)
+                    .background(.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.bottom, ScrollBeastView.barHeight)
+        .frame(maxWidth: .infinity, minHeight: 420)
     }
 }
 

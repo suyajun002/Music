@@ -1,34 +1,177 @@
-<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#FFF3F8"/>
-      <stop offset="0.55" stop-color="#FFDCEA"/>
-      <stop offset="1" stop-color="#FFC3DA"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.28" r="0.68">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.8"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-    <!-- userSpaceOnUse：所有部件共用同一渐变，拼接处无接缝 -->
-    <linearGradient id="note" gradientUnits="userSpaceOnUse" x1="230" y1="230" x2="760" y2="790">
-      <stop offset="0" stop-color="#7D1549"/>
-      <stop offset="1" stop-color="#380A2C"/>
-    </linearGradient>
-  </defs>
+<svg width="1024" height="1024" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="dbg" cx="50%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#E6D7FF"/>
+    <stop offset=".24" stop-color="#C2A5F5"/>
+    <stop offset=".52" stop-color="#9776DF"/>
+    <stop offset=".78" stop-color="#7758CA"/>
+    <stop offset="1" stop-color="#563CA4"/>
+  </radialGradient>
+  <linearGradient id="dirid" gradientUnits="userSpaceOnUse" x1="70" y1="48" x2="452" y2="466">
+    <stop offset="0" stop-color="#FFD9F4"/>
+    <stop offset=".26" stop-color="#CDB9FF"/>
+    <stop offset=".5" stop-color="#9FE6FF"/>
+    <stop offset=".72" stop-color="#EFD4FF"/>
+    <stop offset="1" stop-color="#FFBFDF"/>
+  </linearGradient>
+  <linearGradient id="dnote" gradientUnits="userSpaceOnUse" x1="-104" y1="-58" x2="78" y2="136">
+    <stop offset="0" stop-color="#FFFFFF"/>
+    <stop offset=".1" stop-color="#F2E4FF"/>
+    <stop offset=".3" stop-color="#C9E9FF"/>
+    <stop offset=".5" stop-color="#D8C2FF"/>
+    <stop offset=".72" stop-color="#FFC9E6"/>
+    <stop offset="1" stop-color="#9E6FD8"/>
+  </linearGradient>
+  <linearGradient id="dcupOuter" x1="18%" y1="0%" x2="82%" y2="100%">
+    <stop offset="0" stop-color="#CDB8FF"/>
+    <stop offset=".34" stop-color="#9C7FE6"/>
+    <stop offset=".72" stop-color="#6E52C4"/>
+    <stop offset="1" stop-color="#55399F"/>
+  </linearGradient>
+  <linearGradient id="dcupIn" x1="22%" y1="0%" x2="78%" y2="100%">
+    <stop offset="0" stop-color="#EDE0FF"/>
+    <stop offset=".28" stop-color="#D3BCFF"/>
+    <stop offset=".6" stop-color="#AA8BEC"/>
+    <stop offset=".84" stop-color="#805FD2"/>
+    <stop offset="1" stop-color="#6749B8"/>
+  </linearGradient>
+  <radialGradient id="ddisc" cx="38%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#A78DEB"/>
+    <stop offset=".42" stop-color="#7E60D2"/>
+    <stop offset=".78" stop-color="#573CAB"/>
+    <stop offset="1" stop-color="#3F2A86"/>
+  </radialGradient>
+  <linearGradient id="dsheen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/>
+    <stop offset=".38" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset=".72" stop-color="#FFFFFF" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="dcloud" gradientUnits="userSpaceOnUse" x1="0" y1="428" x2="0" y2="516">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".96"/>
+    <stop offset=".34" stop-color="#F6EFFF" stop-opacity=".78"/>
+    <stop offset="1" stop-color="#D3BDFF" stop-opacity=".30"/>
+  </linearGradient>
+  <radialGradient id="daurPink" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFB4EE" stop-opacity=".34"/>
+    <stop offset=".52" stop-color="#FFB4EE" stop-opacity=".13"/>
+    <stop offset="1" stop-color="#FFB4EE" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="daurCyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#8FE4FF" stop-opacity=".28"/>
+    <stop offset=".55" stop-color="#8FE4FF" stop-opacity=".10"/>
+    <stop offset="1" stop-color="#8FE4FF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="daurLav" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#E2CCFF" stop-opacity=".32"/>
+    <stop offset=".58" stop-color="#E2CCFF" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#E2CCFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="dhalo" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/>
+    <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".05"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="dcloudRim" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+    <stop offset=".16" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset=".84" stop-color="#FFFFFF" stop-opacity=".68"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="drayG" gradientUnits="userSpaceOnUse" cx="256" cy="246" r="232">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".40"/>
+    <stop offset=".32" stop-color="#FFFFFF" stop-opacity=".20"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="dvig" cx="50%" cy="40%" r="76%">
+    <stop offset=".58" stop-color="#3D2488" stop-opacity="0"/>
+    <stop offset="1" stop-color="#37207E" stop-opacity=".34"/>
+  </radialGradient>
+  <radialGradient id="dmoon" cx="38%" cy="30%" r="78%">
+    <stop offset="0" stop-color="#FFFDF4"/>
+    <stop offset=".52" stop-color="#FFEBC2"/>
+    <stop offset="1" stop-color="#EFC69F"/>
+  </radialGradient>
+  <filter id="dsoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="db1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <filter id="db3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="db6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="db12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="db20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+  <mask id="dmoonMask" maskUnits="userSpaceOnUse" x="40" y="50" width="100" height="100">
+    <rect x="40" y="50" width="100" height="100" fill="#000"/>
+    <circle cx="88" cy="98" r="31" fill="#fff"/>
+    <circle cx="103" cy="87" r="27" fill="#000"/>
+  </mask>
+</defs><rect width="512" height="512" fill="url(#dbg)"/>
 
-  <!-- 淡粉背景 -->
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
+<ellipse class="aurora" cx="96" cy="112" rx="262" ry="208" fill="url(#daurPink)"/>
+<ellipse class="aurora aurora2" cx="442" cy="158" rx="246" ry="212" fill="url(#daurCyan)"/>
+<ellipse class="aurora aurora3" cx="258" cy="348" rx="308" ry="238" fill="url(#daurLav)"/>
+<ellipse cx="256" cy="128" rx="272" ry="198" fill="url(#dhalo)"/>
 
-  <!-- Music 符号：连梁双八分音符 -->
-  <g fill="url(#note)" transform="translate(-100,-147) scale(1.28)">
-    <!-- 双符干（顶端藏进连梁里） -->
-    <rect x="314" y="355" width="58" height="327" rx="29"/>
-    <rect x="620" y="300" width="58" height="342" rx="29"/>
-    <!-- 连梁 -->
-    <path d="M314 317 L678 250 L678 316 L314 383 Z"/>
-    <!-- 符头 -->
-    <ellipse cx="330" cy="690" rx="110" ry="80" transform="rotate(-18 330 690)"/>
-    <ellipse cx="636" cy="634" rx="110" ry="80" transform="rotate(-18 636 634)"/>
+<g class="ray" fill="none" stroke="url(#drayG)" stroke-linecap="round">
+  <path d="M256 246V62" stroke-width="11"/>
+  <path d="M256 246L370 102" stroke-width="8"/>
+  <path d="M256 246L142 102" stroke-width="8"/>
+  <path d="M256 246L424 170" stroke-width="6"/>
+  <path d="M256 246L88 170" stroke-width="6"/>
+  <path d="M256 246L442 266" stroke-width="5"/>
+  <path d="M256 246L70 266" stroke-width="5"/>
+</g>
+<circle cx="256" cy="246" r="64" fill="#FFFFFF" opacity=".22" filter="url(#db20)"/>
+<circle cx="256" cy="246" r="7" fill="#FFFFFF" opacity=".62"/>
+
+<g class="cloudBack" fill="#FFFFFF">
+  <ellipse cx="54" cy="474" rx="132" ry="54" fill-opacity=".30" filter="url(#db12)"/>
+  <ellipse cx="232" cy="490" rx="182" ry="60" fill-opacity=".30" filter="url(#db12)"/>
+  <ellipse cx="458" cy="470" rx="142" ry="54" fill-opacity=".30" filter="url(#db12)"/>
+</g>
+
+<g class="floatSlow">
+  <circle cx="88" cy="98" r="48" fill="#FFF2C4" opacity=".30" filter="url(#db12)"/>
+  <circle cx="88" cy="98" r="31" fill="url(#dmoon)" mask="url(#dmoonMask)"/>
+</g>
+<circle cx="256" cy="268" r="132" fill="none" stroke="#FFFFFF" stroke-opacity=".24" stroke-width="2" stroke-dasharray="3 13"/>
+
+<g transform="translate(256 280) scale(0.9)">
+  <g class="breathe">
+   <g class="sway">
+    <g transform="translate(0,13)" fill="#3F2789" opacity=".34">
+<rect filter="url(#dsoft)" x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect filter="url(#dsoft)" x="48" y="-40" width="16" height="144" rx="8"/>
+<path filter="url(#dsoft)" d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path filter="url(#dsoft)" d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse filter="url(#dsoft)" cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse filter="url(#dsoft)" cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <g fill="url(#dnote)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4">
+<rect x="-58" y="-34" width="16" height="138" rx="8"/>
+<rect x="48" y="-40" width="16" height="144" rx="8"/>
+<path d="M-58 -38 C -20 -41 14 -43 64 -46 L64 -33 C 14 -32 -20 -30 -58 -26 Z"/>
+<path d="M-58 -18 C -20 -21 14 -23 64 -26 L64 -16 C 14 -15 -20 -13 -58 -10 Z"/>
+<ellipse cx="-67" cy="108" rx="27" ry="18.5" transform="rotate(-18 -67 108)"/>
+<ellipse cx="48" cy="108" rx="27" ry="18.5" transform="rotate(-18 48 108)"/></g>
+    <path d="M-50 -30 C -16 -34 16 -36 56 -38" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="-73" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 -73 103)"/>
+    <ellipse cx="42" cy="103" rx="11" ry="6.5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 42 103)"/>
+   </g>
   </g>
-</svg>
+</g>
+
+<g class="cloudFront">
+  <ellipse cx="256" cy="478" rx="250" ry="44" fill="#FFFFFF" opacity=".12" filter="url(#db20)"/>
+  <path d="M-30 512 L-30 492 C -6 476 14 470 38 476 C 42 444 72 428 98 444 C 112 414 150 410 168 438 C 186 410 226 410 242 440 C 262 414 300 416 316 444 C 338 420 374 428 384 454 C 408 438 436 448 446 470 C 474 464 502 478 542 496 L542 512 Z" fill="url(#dcloud)" filter="url(#db1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="url(#dcloudRim)" stroke-width="2.6" stroke-linecap="round" filter="url(#db1)"/>
+  <path d="M-18 492 C -2 480 14 476 32 480 C 38 450 66 436 92 450 C 108 422 144 418 162 444 C 182 418 220 418 236 446 C 256 420 294 422 310 450 C 332 428 366 436 376 460 C 402 446 430 456 440 476 C 470 472 498 486 528 498" fill="none" stroke="#5F42B4" stroke-opacity=".12" stroke-width="8" stroke-linecap="round" transform="translate(0,9)" filter="url(#db6)"/>
+</g>
+<g>
+<circle cx="150" cy="138" r="23.8" fill="#fff" opacity="0.11" filter="url(#db6)"/>
+<path class="twinkle2" opacity="0.9" fill="#fff" d="M150 124 C151.82 133.24 154.76 136.18 164 138 C154.76 139.82 151.82 142.76 150 152 C148.18 142.76 145.24 139.82 136 138 C145.24 136.18 148.18 133.24 150 124 Z"/>
+<circle cx="392" cy="122" r="30.6" fill="#fff" opacity="0.11" filter="url(#db6)"/>
+<path class="twinkle" opacity="0.95" fill="#fff" d="M392 104 C394.34 115.88 398.12 119.66 410 122 C398.12 124.34 394.34 128.12 392 140 C389.66 128.12 385.88 124.34 374 122 C385.88 119.66 389.66 115.88 392 104 Z"/>
+<circle cx="424" cy="262" r="13.6" fill="#fff" opacity="0.08" filter="url(#db6)"/>
+<path class="pop" opacity="0.65" fill="#fff" d="M424 254 C425.04 259.28 426.72 260.96 432 262 C426.72 263.04 425.04 264.72 424 270 C422.96 264.72 421.28 263.04 416 262 C421.28 260.96 422.96 259.28 424 254 Z"/>
+<circle cx="186" cy="350" r="11.9" fill="#fff" opacity="0.07" filter="url(#db6)"/>
+<path class="twinkle" opacity="0.55" fill="#fff" d="M186 343 C186.91 347.62 188.38 349.09 193 350 C188.38 350.91 186.91 352.38 186 357 C185.09 352.38 183.62 350.91 179 350 C183.62 349.09 185.09 347.62 186 343 Z"/>
+</g>
+<rect width="512" height="512" fill="url(#dvig)"/></svg>
