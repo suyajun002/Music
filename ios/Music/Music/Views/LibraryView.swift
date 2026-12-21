@@ -115,55 +115,70 @@ struct LibraryView: View {
         }
     }
 
-    /// 底部一行：播放/暂停居中，设置入口在右下角；不再有「播放列表」三栏导航容器。
+    /// 底部一行参考播放器：左边列表、中间播放/暂停、右边设置；背景是渐隐，不是实体栏。
     private var bottomControls: some View {
-        ZStack {
-            Button {
-                if let item = featuredItem { toggle(item) }
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(.ultraThinMaterial)
-                    Circle()
-                        .fill(Color.black.opacity(0.42))
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .offset(x: player.isPlaying ? 0 : 2)
-                }
-                .frame(width: 58, height: 58)
-                .overlay {
-                    Circle()
-                        .strokeBorder(.white, lineWidth: 2)
-                }
-                .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
-
-            HStack {
-                Spacer()
-                Button {
-                    showsSettings = true
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 22, weight: .medium))
-                            .frame(height: 26)
-                        Text("设置")
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    .foregroundStyle(.white.opacity(0.68))
-                    .frame(width: 58, height: 58)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("设置")
-            }
+        HStack {
+            bottomTab("列表", icon: "music.note.list", active: true) {}
+            Spacer()
+            playButton
+            Spacer()
+            bottomTab("设置", icon: "gearshape") { showsSettings = true }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 14)
         .padding(.top, 8)
-        .padding(.bottom, 8)
+        .padding(.bottom, 6)
+        .background(
+            LinearGradient(
+                colors: [Color.black.opacity(0.0), Color.black.opacity(0.80)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 150)
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false),
+            alignment: .bottom
+        )
+    }
+
+    private var playButton: some View {
+        Button {
+            if let item = featuredItem { toggle(item) }
+        } label: {
+            ZStack {
+                Circle()
+                    .strokeBorder(.white, lineWidth: 2)
+                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .offset(x: player.isPlaying ? 0 : 2)
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
+    }
+
+    private func bottomTab(
+        _ title: String,
+        icon: String,
+        active: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .medium))
+                    .frame(height: 24)
+                Text(title)
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .foregroundStyle(active ? Color.white : Color.white.opacity(0.60))
+            .frame(width: 58, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func open(_ item: MediaItem) {
