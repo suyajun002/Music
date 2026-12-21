@@ -98,9 +98,6 @@ struct LibraryView: View {
         .scrollIndicators(.hidden)
         .libraryListInsets()
         .background(currentTheme.baseTop)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            topSettingsButton
-        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomControls
         }
@@ -118,35 +115,9 @@ struct LibraryView: View {
         }
     }
 
-    /// 设置入口放在右上角，避免和底部播放键挤在同一行。
-    private var topSettingsButton: some View {
-        HStack {
-            Spacer()
-            Button {
-                showsSettings = true
-            } label: {
-                VStack(spacing: 2) {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 19, weight: .medium))
-                        .frame(height: 24)
-                    Text("设置")
-                        .font(.system(size: 10, weight: .medium))
-                }
-                .foregroundStyle(.white.opacity(0.68))
-                .frame(width: 58, height: 42)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("设置")
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 4)
-    }
-
-    /// 底部只放播放/暂停，单独占一行；不再有「播放列表」三栏导航容器。
+    /// 底部一行：播放/暂停居中，设置入口在右下角；不再有「播放列表」三栏导航容器。
     private var bottomControls: some View {
-        HStack {
-            Spacer()
+        ZStack {
             Button {
                 if let item = featuredItem { toggle(item) }
             } label: {
@@ -169,8 +140,28 @@ struct LibraryView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
-            Spacer()
+
+            HStack {
+                Spacer()
+                Button {
+                    showsSettings = true
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 19, weight: .medium))
+                            .frame(height: 24)
+                        Text("设置")
+                            .font(.system(size: 10, weight: .medium))
+                    }
+                    .foregroundStyle(.white.opacity(0.68))
+                    .frame(width: 58, height: 42)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("设置")
+            }
         }
+        .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 8)
     }
