@@ -1,12 +1,5 @@
-// 用途：播放列表主页（汽水音乐式）：继续播放卡、歌曲卡片列表、底部三栏导航；保留排序/滑删/跳过前奏。
+// 用途：播放列表主页（汽水音乐式）：继续播放卡、歌曲卡片列表、底部三栏导航；保留滑删/跳过前奏。
 import SwiftUI
-
-enum LibrarySortOrder: String, CaseIterable, Identifiable {
-    case recent = "最近添加"
-    case title = "标题"
-
-    var id: String { rawValue }
-}
 
 private enum LibraryLayout {
     static let artworkSize: CGFloat = 64
@@ -16,7 +9,6 @@ struct LibraryView: View {
     @EnvironmentObject private var service: ConversionService
     @EnvironmentObject private var player: MediaPlayer
     @Binding var showsSettings: Bool
-    @State private var sort: LibrarySortOrder = .recent
     /// 正在设跳过的那首。非 nil 时弹编辑框。
     @State private var skipEditing: MediaItem?
     /// 编辑框里的起点秒数（文本）。用文本而不是数字：用户可能想打「12」「12.5」，
@@ -32,17 +24,9 @@ struct LibraryView: View {
     /// 试听要的就是「跟真放一样，只是区间不同」。另开一路 AVPlayer 要多养一套，
     /// 还得处理「两路声音谁说了算」—— 见 `MediaPlayer.preview`。
     @State private var previewing: (from: Double, to: Double)?
-    @State private var showsHomeMenu = false
 
     private var items: [MediaItem] {
-        let base = service.library.items
-        switch sort {
-        case .recent: return base.sorted { $0.savedAt > $1.savedAt }
-        case .title:
-            return base.sorted {
-                $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending
-            }
-        }
+        service.library.items.sorted { $0.savedAt > $1.savedAt }
     }
 
     private var currentItem: MediaItem? {
@@ -59,79 +43,69 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-
-            List {
-                Section {
-                    if let item = featuredItem {
-                        LibraryHeroCard(
-                            item: item,
-                            isCurrent: item.id == player.currentID,
-                            progress: item.id == player.currentID ? player.progress : 0,
-                            elapsedText: item.id == player.currentID ? player.elapsedText : "0:00",
-                            remainingText: item.id == player.currentID ? player.remainingText : item.durationText,
-                            onOpen: { open(item) }
-                        )
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        List {
+            Section {
+                if let item = featuredItem {
+                    LibraryHeroCard(
+                        item: item,
+                        isCurrent: item.id == player.currentID,
+                        progress: item.id == player.currentID ? player.progress : 0,
+                        elapsedText: item.id == player.currentID ? player.elapsedText : "0:00",
+                        remainingText: item.id == player.currentID ? player.remainingText : item.durationText,
+                        onOpen: { open(item) }
+                    )
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } else {
+                    LibraryEmptyState { showsSettings = true }
+                        .listRowInsets(EdgeInsets(top: 20, leading: 16, bottom: 20, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                    } else {
-                        LibraryEmptyState { showsSettings = true }
-                            .listRowInsets(EdgeInsets(top: 20, leading: 16, bottom: 20, trailing: 16))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    }
-                }
-
-                if !items.isEmpty {
-                    Section {
-                        ForEach(items) { item in
-                            row(item)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(role: .destructive) {
-                                        service.delete(item)
-                                    } label: {
-                                        Label("删除", systemImage: "trash")
-                                    }
-                                    Button {
-                                        beginSkipEdit(item)
-                                    } label: {
-                                        Label(
-                                            skipActionLabel(item),
-                                            systemImage: IntroSkip.shared.hasAny(for: item.id)
-                                                ? "scissors.badge.ellipsis" : "scissors"
-                                        )
-                                    }
-                                    .tint(.orange)
-                                }
-                        }
-                    } header: {
-                        Text(sort == .recent ? "最近添加" : "标题排序")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.44))
-                            .textCase(nil)
-                            .padding(.horizontal, 4)
-                    }
                 }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollIndicators(.hidden)
-            .libraryListInsets()
+
+            if !items.isEmpty {
+                Section {
+                    ForEach(items) { item in
+                        row(item)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    service.delete(item)
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                                Button {
+                                    beginSkipEdit(item)
+                                } label: {
+                                    Label(
+                                        skipActionLabel(item),
+                                        systemImage: IntroSkip.shared.hasAny(for: item.id)
+                                            ? "scissors.badge.ellipsis" : "scissors"
+                                    )
+                                }
+                                .tint(.orange)
+                            }
+                    }
+                } header: {
+                    Text("最近添加")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.44))
+                        .textCase(nil)
+                        .padding(.horizontal, 4)
+                }
+            }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
+        .libraryListInsets()
         .background(LibraryBackdrop(artworkURL: currentArtworkURL))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomBar
         }
         .preferredColorScheme(.dark)
         .tint(.musicRose)
-        .confirmationDialog("资料库", isPresented: $showsHomeMenu, titleVisibility: .hidden) {
-            Button("按最近添加排序") { sort = .recent }
-            Button("按标题排序") { sort = .title }
-            Button("设置") { showsSettings = true }
-            Button("取消", role: .cancel) {}
-        }
         .sheet(item: $skipEditing) { item in
             skipEditor(item)
                 .presentationDetents([.medium, .large])
@@ -141,33 +115,6 @@ struct LibraryView: View {
                     previewing = nil
                 }
         }
-    }
-
-    private var header: some View {
-        HStack(spacing: 14) {
-            Button {
-                showsHomeMenu = true
-            } label: {
-                Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 20, weight: .semibold))
-                    .frame(width: 34, height: 34)
-            }
-
-            Spacer(minLength: 8)
-
-            if let item = currentItem {
-                Button {
-                    player.isExpanded = true
-                } label: {
-                    ArtworkView(url: service.library.artworkURL(for: item), size: 30, corner: 15)
-                }
-                .accessibilityLabel("打开正在播放")
-            }
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
     }
 
     private var bottomBar: some View {
@@ -543,7 +490,7 @@ private extension View {
     func libraryListInsets() -> some View {
         if #available(iOS 17.0, *) {
             self
-                .contentMargins(.top, -20, for: .scrollContent)
+                .contentMargins(.top, 0, for: .scrollContent)
                 .listSectionSpacing(0)
         } else {
             self
