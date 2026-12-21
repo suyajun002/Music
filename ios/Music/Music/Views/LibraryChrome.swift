@@ -99,15 +99,6 @@ struct LibraryHeroCard: View {
                         .padding(.top, 3)
                         .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
                     }
-
-                    HStack {
-                        Spacer()
-
-                        Text(isCurrent ? "正在播放" : "\(service.library.items.count) 首")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.72))
-                    }
-                    .padding(.top, 12)
                 }
                 .padding(18)
             }
