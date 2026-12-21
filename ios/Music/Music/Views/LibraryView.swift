@@ -38,10 +38,6 @@ struct LibraryView: View {
         currentItem ?? items.first
     }
 
-    private var currentArtworkURL: URL? {
-        currentItem.flatMap { service.library.artworkURL(for: $0) }
-    }
-
     /// 当前曲目（播放中或暂停中）决定资料库主题；没有当前曲目时回退默认粉色。
     private var currentTheme: LibraryTheme {
         guard let item = currentItem else { return .fallback }
@@ -101,9 +97,9 @@ struct LibraryView: View {
         .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
         .libraryListInsets()
-        .background(LibraryBackdrop(artworkURL: currentArtworkURL, theme: currentTheme))
+        .background(currentTheme.baseTop)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            bottomBar
+            bottomControls
         }
         .preferredColorScheme(.dark)
         .tint(currentTheme.accent)
@@ -119,13 +115,45 @@ struct LibraryView: View {
         }
     }
 
-    private var bottomBar: some View {
-        LibraryBottomBar(
-            isPlaying: player.isPlaying,
-            theme: currentTheme,
-            onPlay: { if let item = featuredItem { toggle(item) } },
-            onSettings: { showsSettings = true }
-        )
+    /// 底部只保留两个动作：设置和播放/暂停；不再有「播放列表」三栏导航。
+    private var bottomControls: some View {
+        HStack(spacing: 12) {
+            Button {
+                showsSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.86))
+                    .frame(width: 46, height: 46)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay {
+                        Circle()
+                            .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("设置")
+
+            Button {
+                if let item = featuredItem { toggle(item) }
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(currentTheme.accent)
+                        .frame(width: 56, height: 56)
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 21, weight: .semibold))
+                        .offset(x: player.isPlaying ? 0 : 2)
+                }
+                .foregroundStyle(Color.musicInk)
+                .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 8)
     }
 
     private func open(_ item: MediaItem) {
