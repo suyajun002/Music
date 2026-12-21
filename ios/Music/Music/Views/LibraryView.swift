@@ -107,15 +107,11 @@ struct LibraryView: View {
                                 }
                         }
                     } header: {
-                        HStack {
-                            Text(sort == .recent ? "最近添加" : "标题排序")
-                            Spacer()
-                            Text("\(items.count) 首 · \(totalText)")
-                        }
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.44))
-                        .textCase(nil)
-                        .padding(.horizontal, 4)
+                        Text(sort == .recent ? "最近添加" : "标题排序")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.44))
+                            .textCase(nil)
+                            .padding(.horizontal, 4)
                     }
                 }
             }
@@ -505,13 +501,6 @@ struct LibraryView: View {
 
     private func isCurrent(_ item: MediaItem) -> Bool {
         player.currentID == item.id
-    }
-
-    private var totalText: String {
-        let bytes = service.library.totalBytes()
-        return bytes > 1024 * 1024 * 1024
-            ? String(format: "%.2f GB", Double(bytes) / 1024 / 1024 / 1024)
-            : String(format: "%.0f MB", Double(bytes) / 1024 / 1024)
     }
 
 }

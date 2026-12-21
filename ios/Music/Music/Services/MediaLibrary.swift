@@ -303,6 +303,16 @@ final class MediaLibrary: ObservableObject {
 
     func totalBytes() -> Int { items.compactMap(\.sizeBytes).reduce(0, +) }
 
+    /// 资料库规模的一行口径：`78 首 · 799 MB`。
+    /// 设置页底部等只读展示都用这一份，避免不同页面各算一套。
+    var statsText: String {
+        let bytes = totalBytes()
+        let size = bytes > 1024 * 1024 * 1024
+            ? String(format: "%.2f GB", Double(bytes) / 1024 / 1024 / 1024)
+            : String(format: "%.0f MB", Double(bytes) / 1024 / 1024)
+        return "\(items.count) 首 · \(size)"
+    }
+
     // MARK: - 元数据
 
     private static func duration(of url: URL) async -> Double? {

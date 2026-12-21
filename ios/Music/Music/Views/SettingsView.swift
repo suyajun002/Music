@@ -39,6 +39,7 @@ struct SettingsView: View {
                 audioEffectSection
                 loudnessSection
                 downloadSection
+                librarySection
             }
             .listeningSurface()
             .navigationTitle("设置")
@@ -297,6 +298,20 @@ struct SettingsView: View {
             Text("下载")
         } footer: {
             Text("同时下载几条。YouTube 那条链路单首本来就要 1~3 分钟，一次粘多条时并行才有意义。")
+        }
+    }
+
+    // MARK: - 资料库
+
+    private var librarySection: some View {
+        Section {
+            HStack {
+                Text("资料库")
+                Spacer()
+                Text(service.library.statsText)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
         }
     }
 }
