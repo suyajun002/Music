@@ -146,15 +146,15 @@ struct LibraryView: View {
                 Button {
                     showsSettings = true
                 } label: {
-                    VStack(spacing: 2) {
+                    VStack(spacing: 3) {
                         Image(systemName: "gearshape")
-                            .font(.system(size: 19, weight: .medium))
-                            .frame(height: 24)
+                            .font(.system(size: 22, weight: .medium))
+                            .frame(height: 26)
                         Text("设置")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.system(size: 11, weight: .medium))
                     }
                     .foregroundStyle(.white.opacity(0.68))
-                    .frame(width: 58, height: 42)
+                    .frame(width: 58, height: 58)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
