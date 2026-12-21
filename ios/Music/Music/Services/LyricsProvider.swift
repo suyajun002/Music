@@ -56,31 +56,13 @@ enum LyricsProvider {
     static func identify(_ rawTitle: String) -> (artist: String?, track: String) {
         let query = Query(rawTitle: rawTitle)
         if let first = query.plainCandidates.first {
-            return (cleanName(first.artist), cleanName(first.title))
+            let track = MediaMetadata.cleanTitle(first.title)
+            let artist = MediaMetadata.cleanArtist(first.artist).flatMap {
+                $0.caseInsensitiveCompare(track) == .orderedSame ? nil : $0
+            }
+            return (artist, track)
         }
-        return (nil, cleanName(Query.stripNoise(rawTitle)))
-    }
-
-    /// 去掉歌名里「『副歌歌词』」「完整版」这类不属于检索词的尾巴。
-    /// 中文歌词频道的标题常写成「歌名『副歌』【動態歌詞】」，整串拿去搜会匹配不到。
-    private static func cleanName(_ text: String) -> String {
-        var value = text
-        // 引号里的副歌、方括号里的「動態歌詞/高音質」都不是歌名，整段删掉。
-        // 注意 `（）` 只在识别阶段删，因为「(Live)」这类信息有时是版本线索。
-        for pattern in ["『[^』]*』", "「[^」]*」", "“.*?”", "【[^】]*】", "\\[[^\\]]*\\]"] {
-            value = value.replacingOccurrences(of: pattern, with: " ",
-                                               options: [.regularExpression, .caseInsensitive])
-        }
-        for word in ["完整版", "官方", "原唱", "高音質", "高音质", "動態歌詞", "动态歌词",
-                     "歌詞版", "歌词版", "Official", "Lyrics", "MV"] {
-            value = value.replacingOccurrences(of: word, with: " ", options: .caseInsensitive)
-        }
-        value = value.replacingOccurrences(of: "《", with: " ")
-            .replacingOccurrences(of: "》", with: " ")
-        // 清掉只剩装饰符号的碎片（♪ ♫ | ·），再把连续空白压成一个。
-        value = value.replacingOccurrences(of: "[♪♫|｜·•]+", with: " ", options: .regularExpression)
-        value = value.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-        return value.trimmingCharacters(in: CharacterSet(charactersIn: " -—|：:")).trimmingCharacters(in: .whitespaces)
+        return (nil, MediaMetadata.cleanTitle(rawTitle))
     }
 
     // MARK: - 查询
@@ -97,7 +79,7 @@ enum LyricsProvider {
         let key: String
 
         init(rawTitle: String) {
-            let cleaned = Query.stripNoise(rawTitle)
+            let cleaned = MediaMetadata.stripNoise(rawTitle)
             var list: [String] = []
             var pairs: [(artist: String, title: String)] = []
 
@@ -166,61 +148,6 @@ enum LyricsProvider {
             key = Query.hash((candidates.first ?? cleaned).lowercased())
         }
 
-        /// 括号里带这些词的整段删掉（连括号一起）；话题标签只去掉 `#`，文字保留。
-        private static let noiseWords = [
-            "official", "music video", "video", "mv", "m/v", "audio", "lyric", "lyrics",
-            "高清", "完整版", "现场版", "原唱", "无损", "动态歌词", "中文字幕", "字幕",
-            "1080p", "4k", "hq", "音乐", "音乐分享", "音乐推荐", "热门", "推荐", "抖音", "神曲",
-        ]
-
-        static func stripNoise(_ raw: String) -> String {
-            var text = raw
-            let bracketPattern = #"[\(（\[【]([^\)）\]】]*)[\)）\]】]"#
-            if let regex = try? NSRegularExpression(pattern: bracketPattern) {
-                let ns = text as NSString
-                let matches = regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
-                // 从后往前删，range 才不会因为前面的删除而错位。
-                for match in matches.reversed() {
-                    let inner = ns.substring(with: match.range(at: 1)).lowercased()
-                    if noiseWords.contains(where: { inner.contains($0) }),
-                       Query.noiseRemainder(inner).isEmpty {
-                        text = (text as NSString).replacingCharacters(in: match.range, with: "")
-                    }
-                }
-            }
-
-            // 话题标签：`#周杰伦：七里香` 里的 `#` 去掉但保留正文，
-            // 否则整条最关键的「歌手：歌名」会被当成噪声丢掉。
-            let tokens = text.split(whereSeparator: { $0 == " " || $0 == "\t" })
-                .map { token -> String in
-                    var value = String(token).trimmingCharacters(in: CharacterSet(charactersIn: "#＃"))
-                    let lower = value.lowercased()
-                    if noiseWords.contains(where: { lower == $0 }) { value = "" }
-                    return value
-                }
-                .filter { !$0.isEmpty }
-            text = tokens.joined(separator: " ")
-
-            for word in noiseWords where text.lowercased().hasSuffix(word) {
-                text = String(text.dropLast(word.count))
-            }
-            return text
-                .replacingOccurrences(of: "官方", with: "")
-                .trimmingCharacters(in: CharacterSet(charactersIn: " -–—·|"))
-                .trimmingCharacters(in: .whitespaces)
-        }
-
-        /// 括号内容去掉噪声词后还剩什么。只剩空白的才算「整个括号都是噪声」；
-        /// 「千里之外 官方MV」这种括号里有真正歌名的必须留下，否则会把歌名一起删掉。
-        private static func noiseRemainder(_ text: String) -> String {
-            var lower = text.lowercased()
-            for word in noiseWords {
-                lower = lower.replacingOccurrences(of: word, with: "")
-            }
-            lower = lower.replacingOccurrences(of: "官方", with: "")
-            return lower.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        }
-
         /// 「七里香（周杰伦）」这种尾部重复歌手的括号，去掉更好搜。
         static func stripTrailingDuplicate(_ text: String, of artist: String) -> String {
             guard let open = text.lastIndex(where: { $0 == "（" || $0 == "(" }),
@@ -238,39 +165,16 @@ enum LyricsProvider {
         /// 不能用正则：`【千里之外 (feat.費玉清)】` 里还有一层圆括号，正则会停在
         /// 内层的 `)`，把歌名和歌手粘成「千里之外費玉清」。
         static func bracketContents(_ text: String) -> [String] {
-            outerBrackets(text).map(\.inner)
+            MediaMetadata.outerBrackets(text).map(\.inner)
         }
 
         /// 去掉括号及其中内容，留下「歌手 - 歌名」这层主干。
         static func removingBrackets(_ text: String) -> String {
             var result = text
-            for bracket in outerBrackets(text).reversed() {
+            for bracket in MediaMetadata.outerBrackets(text).reversed() {
                 result.replaceSubrange(bracket.range, with: " ")
             }
             return result.trimmingCharacters(in: .whitespaces)
-        }
-
-        private static func outerBrackets(_ text: String) -> [(range: Range<String.Index>, inner: String)] {
-            let pairs: [Character: Character] = ["【": "】", "[": "]", "（": "）", "(": ")"]
-            var stack: [(close: Character, start: String.Index)] = []
-            var result: [(range: Range<String.Index>, inner: String)] = []
-            var index = text.startIndex
-
-            while index < text.endIndex {
-                let character = text[index]
-                if let close = pairs[character] {
-                    stack.append((close, index))
-                } else if let top = stack.last, character == top.close {
-                    stack.removeLast()
-                    if stack.isEmpty {
-                        let innerStart = text.index(after: top.start)
-                        let end = text.index(after: index)
-                        result.append((top.start..<end, String(text[innerStart..<index])))
-                    }
-                }
-                index = text.index(after: index)
-            }
-            return result
         }
 
         /// 按非汉字切开的连续汉字段。

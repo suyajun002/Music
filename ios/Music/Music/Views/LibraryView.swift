@@ -38,7 +38,10 @@ struct LibraryView: View {
         let base = service.library.items
         switch sort {
         case .recent: return base.sorted { $0.savedAt > $1.savedAt }
-        case .title: return base.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case .title:
+            return base.sorted {
+                $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending
+            }
         }
     }
 
@@ -65,13 +68,10 @@ struct LibraryView: View {
                         LibraryHeroCard(
                             item: item,
                             isCurrent: item.id == player.currentID,
-                            isPlaying: player.isPlaying,
                             progress: item.id == player.currentID ? player.progress : 0,
                             elapsedText: item.id == player.currentID ? player.elapsedText : "0:00",
                             remainingText: item.id == player.currentID ? player.remainingText : item.durationText,
-                            onOpen: { open(item) },
-                            onPlay: { toggle(item) },
-                            onNext: { player.next() }
+                            onOpen: { open(item) }
                         )
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         .listRowBackground(Color.clear)
@@ -447,15 +447,17 @@ struct LibraryView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.title)
+                    Text(item.displayTitle)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
                     HStack(spacing: 5) {
-                        Text(item.artist?.isEmpty == false ? item.artist! : "未知歌手")
-                            .lineLimit(1)
-                        Text("·")
+                        if let artist = item.displayArtist {
+                            Text(artist)
+                                .lineLimit(1)
+                            Text("·")
+                        }
                         Text(service.library.subtitle(for: item))
                     }
                     .font(.system(size: 12))

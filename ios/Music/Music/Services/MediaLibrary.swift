@@ -111,15 +111,20 @@ final class MediaLibrary: ObservableObject {
         Task { await LyricsSync.prepare(for: item) }
     }
 
-    /// 老条目入库时还没有识别歌手/歌名，启动时补一遍（纯本地，不联网）。
-    /// 只处理 `trackTitle` 为空的：识别不出来的会写入削过噪声的歌名，下次不再重试。
+    /// 启动时按当前规则重算一遍歌手/歌名（纯本地，不联网）。
+    /// 每次都算：清洗规则会随版本改进，老条目也要能自动去掉新识别出的噪声后缀，
+    /// 不需要为了改一个标题重下整条视频。只有结果变了才写盘。
     private func backfillIdentity() {
         var changed = false
-        for index in items.indices where items[index].trackTitle == nil {
+        for index in items.indices {
             let identity = LyricsProvider.identify(items[index].title)
-            if items[index].artist != identity.artist || items[index].trackTitle != identity.track {
-                items[index].artist = identity.artist
-                items[index].trackTitle = identity.track
+            let track = identity.track
+            let artist = identity.artist.flatMap {
+                $0.caseInsensitiveCompare(track) == .orderedSame ? nil : $0
+            }
+            if items[index].artist != artist || items[index].trackTitle != track {
+                items[index].artist = artist
+                items[index].trackTitle = track
                 changed = true
             }
         }

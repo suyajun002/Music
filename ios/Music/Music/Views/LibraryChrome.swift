@@ -49,13 +49,10 @@ struct LibraryHeroCard: View {
 
     let item: MediaItem
     let isCurrent: Bool
-    let isPlaying: Bool
     let progress: Double
     let elapsedText: String
     let remainingText: String
     let onOpen: () -> Void
-    let onPlay: () -> Void
-    let onNext: () -> Void
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -63,9 +60,10 @@ struct LibraryHeroCard: View {
 
             LinearGradient(
                 stops: [
-                    .init(color: .black.opacity(0.32), location: 0),
-                    .init(color: .black.opacity(0.06), location: 0.34),
-                    .init(color: .black.opacity(0.72), location: 1),
+                    .init(color: .black.opacity(0.46), location: 0),
+                    .init(color: .black.opacity(0.14), location: 0.28),
+                    .init(color: .black.opacity(0.58), location: 0.60),
+                    .init(color: .black.opacity(0.88), location: 1),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -81,24 +79,27 @@ struct LibraryHeroCard: View {
                 HStack {
                     Text(isCurrent ? "继续播放" : "开始播放")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.68))
+                        .foregroundStyle(.white.opacity(0.88))
                     Spacer()
                     Text(isCurrent ? player.mode.label : item.durationText)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.48))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.88))
                 }
+                .shadow(color: .black.opacity(0.50), radius: 6, y: 1)
 
                 Spacer(minLength: 14)
 
-                Text(item.title)
+                Text(item.displayTitle)
                     .font(.system(size: 26, weight: .bold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.72)
+                    .shadow(color: .black.opacity(0.50), radius: 12, y: 2)
                 Text(subtitle)
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.66))
+                    .foregroundStyle(.white.opacity(0.84))
                     .lineLimit(1)
                     .padding(.top, 4)
+                    .shadow(color: .black.opacity(0.45), radius: 8, y: 1)
 
                 if isCurrent {
                     ProgressView(value: min(1, max(0, progress)))
@@ -110,41 +111,18 @@ struct LibraryHeroCard: View {
                         Spacer()
                         Text(remainingText)
                     }
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.42))
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.78))
                     .padding(.top, 3)
+                    .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
                 }
 
-                HStack(spacing: 10) {
-                    Button(action: onPlay) {
-                        Image(systemName: isCurrent && isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(.black)
-                            .frame(width: 42, height: 42)
-                            .background(Color.musicRose, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isCurrent && isPlaying ? "暂停" : "播放")
-
-                    if isCurrent {
-                        Button(action: onNext) {
-                            Image(systemName: "forward.fill")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.86))
-                                .frame(width: 38, height: 38)
-                                .background(.white.opacity(0.13), in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!player.hasNext)
-                        .opacity(player.hasNext ? 1 : 0.36)
-                        .accessibilityLabel("下一首")
-                    }
-
+                HStack {
                     Spacer()
 
                     Text(isCurrent ? "正在播放" : "\(service.library.items.count) 首")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.42))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.72))
                 }
                 .padding(.top, 12)
             }
@@ -179,8 +157,10 @@ struct LibraryHeroCard: View {
     }
 
     private var subtitle: String {
-        let artist = (item.artist?.isEmpty == false ? item.artist! : "未知歌手")
-        return "\(artist) · \(service.library.subtitle(for: item))"
+        // 没有识别出歌手就只留时长/分段，不拿「未知歌手」占位，也不重复歌名。
+        let detail = service.library.subtitle(for: item)
+        guard let artist = item.displayArtist else { return detail }
+        return "\(artist) · \(detail)"
     }
 }
 

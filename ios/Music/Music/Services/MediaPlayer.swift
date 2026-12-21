@@ -537,10 +537,10 @@ final class MediaPlayer: ObservableObject {
         // 「被随机到过」的唯一记账点：点播、下一首、上一首、自动续播都走这里，
         // 所以跳过也算（口径见 `PlaybackStatsStore`）。
         if countAsPlay { PlaybackStatsStore.shared.recordStart(for: item.id) }
-        currentTitle = item.title
+        currentTitle = item.displayTitle
         elapsed = 0
         duration = item.durationSec ?? 0
-        Task { await lyrics.load(id: item.id, title: item.title, duration: item.durationSec ?? 0) }
+        Task { await lyrics.load(id: item.id, title: item.displayTitle, duration: item.durationSec ?? 0) }
         artwork = artworkLoader(item).flatMap { UIImage(contentsOfFile: $0.path) }
         currentKind = item.kind
         showsVideo = item.kind.hasPicture
@@ -548,7 +548,7 @@ final class MediaPlayer: ObservableObject {
         isPlaying = true
         updateNowPlaying()
         syncLiveActivity()
-        PlayIntentLog.write("start playing \(item.title)")
+        PlayIntentLog.write("start playing \(item.displayTitle)")
         MediaIntentDonation.donatePlayback(of: item)
         if restoringPosition { restorePosition(for: item) } else { applyIntroSkip(for: item) }
     }

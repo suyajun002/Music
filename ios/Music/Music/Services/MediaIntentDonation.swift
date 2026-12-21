@@ -10,7 +10,7 @@ enum MediaIntentDonation {
     static func donatePlayback(of item: MediaItem) {
         let mediaItem = INMediaItem(
             identifier: item.id,
-            title: item.title,
+            title: item.displayTitle,
             type: .song,
             artwork: nil
         )
@@ -19,7 +19,7 @@ enum MediaIntentDonation {
             mediaContainer: nil,
             playShuffled: nil
         )
-        intent.suggestedInvocationPhrase = "播放\(item.title)"
+        intent.suggestedInvocationPhrase = "播放\(item.displayTitle)"
 
         let interaction = INInteraction(intent: intent, response: nil)
         interaction.donate { error in
