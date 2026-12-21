@@ -125,10 +125,16 @@ struct LibraryView: View {
             Button {
                 showsSettings = true
             } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.86))
-                    .frame(width: 40, height: 40)
+                VStack(spacing: 2) {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 19, weight: .medium))
+                        .frame(height: 24)
+                    Text("设置")
+                        .font(.system(size: 10, weight: .medium))
+                }
+                .foregroundStyle(.white.opacity(0.68))
+                .frame(width: 58, height: 42)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("设置")
@@ -146,14 +152,20 @@ struct LibraryView: View {
             } label: {
                 ZStack {
                     Circle()
-                        .fill(currentTheme.accent)
-                        .frame(width: 58, height: 58)
+                        .fill(.ultraThinMaterial)
+                    Circle()
+                        .fill(Color.black.opacity(0.42))
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.white)
                         .offset(x: player.isPlaying ? 0 : 2)
                 }
-                .foregroundStyle(Color.musicInk)
-                .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+                .frame(width: 58, height: 58)
+                .overlay {
+                    Circle()
+                        .strokeBorder(.white, lineWidth: 2)
+                }
+                .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
