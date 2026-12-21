@@ -87,12 +87,6 @@ struct LibraryView: View {
                                 .tint(.orange)
                             }
                     }
-                } header: {
-                    Text("最近添加")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.44))
-                        .textCase(nil)
-                        .padding(.horizontal, 4)
                 }
             }
         }
