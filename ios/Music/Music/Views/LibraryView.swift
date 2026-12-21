@@ -98,6 +98,9 @@ struct LibraryView: View {
         .scrollIndicators(.hidden)
         .libraryListInsets()
         .background(currentTheme.baseTop)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            topSettingsButton
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomControls
         }
@@ -115,34 +118,38 @@ struct LibraryView: View {
         }
     }
 
-    /// 底部只保留两个动作：设置和播放/暂停；不再有「播放列表」三栏导航。
-    private var bottomControls: some View {
-        HStack(spacing: 12) {
+    /// 设置入口放在右上角，避免和底部播放键挤在同一行。
+    private var topSettingsButton: some View {
+        HStack {
+            Spacer()
             Button {
                 showsSettings = true
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.86))
-                    .frame(width: 46, height: 46)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay {
-                        Circle()
-                            .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
-                    }
+                    .frame(width: 40, height: 40)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("设置")
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+    }
 
+    /// 底部只放播放/暂停，单独占一行；不再有「播放列表」三栏导航容器。
+    private var bottomControls: some View {
+        HStack {
+            Spacer()
             Button {
                 if let item = featuredItem { toggle(item) }
             } label: {
                 ZStack {
                     Circle()
                         .fill(currentTheme.accent)
-                        .frame(width: 56, height: 56)
+                        .frame(width: 58, height: 58)
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 21, weight: .semibold))
+                        .font(.system(size: 22, weight: .semibold))
                         .offset(x: player.isPlaying ? 0 : 2)
                 }
                 .foregroundStyle(Color.musicInk)
@@ -150,9 +157,9 @@ struct LibraryView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
+            Spacer()
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, 20)
+        .padding(.top, 8)
         .padding(.bottom, 8)
     }
 
