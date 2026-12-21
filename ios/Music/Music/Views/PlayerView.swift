@@ -52,12 +52,15 @@ struct PlayerView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomBar
         }
+        .tint(.musicRose)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showsLyrics) {
             lyricsSheet
         }
         .sheet(isPresented: $showsEffects) {
             effectsSheet
+                .presentationDetents([.height(510), .large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
@@ -165,7 +168,7 @@ struct PlayerView: View {
 
     private var backdrop: some View {
         ZStack {
-            Color(red: 0.07, green: 0.08, blue: 0.09)
+            Color.musicInk
             if let url = artworkURL, let image = ArtworkCache.image(at: url) {
                 Color.clear
                     .overlay {
@@ -246,7 +249,7 @@ struct PlayerView: View {
 
                 if let lyricLine {
                     Text(lyricLine)
-                        .font(.system(size: 23, weight: .medium))
+                        .font(.system(size: 18, weight: .semibold))
                         .lineSpacing(7)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
@@ -375,7 +378,7 @@ struct PlayerView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(title)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.system(size: 29, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
 
@@ -486,7 +489,7 @@ struct PlayerView: View {
             }
             .padding(.top, 9)
         }
-        .tint(.white)
+        .tint(.musicRose)
         .padding(.horizontal, 26)
         .padding(.top, 6)
     }
@@ -507,17 +510,17 @@ struct PlayerView: View {
                 } label: {
                     ZStack {
                         Circle()
-                            .strokeBorder(.white, lineWidth: 2)
+                            .fill(Color.musicRose)
                             .frame(width: 58, height: 58)
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 22, weight: .semibold))
                             .offset(x: player.isPlaying ? 0 : 2)
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.musicInk)
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
-                .offset(y: -14)
+                .offset(y: -6)
 
                 tab("设置", icon: "gearshape") { showsSettings = true }
             }
@@ -526,7 +529,7 @@ struct PlayerView: View {
             .padding(.bottom, 2)
         }
         .background(.ultraThinMaterial)
-        .background(Color(red: 0.05, green: 0.06, blue: 0.07).opacity(0.94))
+        .background(Color.musicInk.opacity(0.92))
     }
 
     private func tab(_ title: String, icon: String, active: Bool = false, perform: @escaping () -> Void) -> some View {
@@ -538,7 +541,7 @@ struct PlayerView: View {
                 Text(title)
                     .font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(active ? .white : .white.opacity(0.42))
+            .foregroundStyle(active ? Color.musicRose : .white.opacity(0.68))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
@@ -549,14 +552,14 @@ struct PlayerView: View {
     private var lyricsSheet: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.06, green: 0.07, blue: 0.08)
+                LibraryBackdrop(artworkURL: artworkURL)
                     .ignoresSafeArea()
                 LyricsStage(store: player.lyrics, elapsed: player.elapsed) { time in
                     player.seek(toSeconds: time)
                 }
                 .padding(.horizontal, 12)
             }
-            .navigationTitle("歌词")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -564,19 +567,25 @@ struct PlayerView: View {
                 }
             }
         }
+        .tint(.musicRose)
         .preferredColorScheme(.dark)
     }
 
     private var effectsSheet: some View {
         NavigationStack {
-            List {
-                effectRow(id: nil, title: "关闭（原声）", subtitle: "不做任何处理")
-                ForEach(AudioEffectPresets.all) { preset in
-                    effectRow(id: preset.id, title: preset.name, subtitle: preset.subtitle)
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
+                    ForEach(AudioEffectPresets.all) { preset in
+                        effectTile(preset)
+                    }
                 }
+                .padding(18)
+                Button(player.audioEffectID == nil ? "原声 ✓" : "恢复原声") {
+                    player.setAudioEffect(id: nil)
+                }
+                .padding(.bottom)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color(red: 0.07, green: 0.08, blue: 0.09))
+            .background(Color.musicInk)
             .navigationTitle("音效")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -585,30 +594,31 @@ struct PlayerView: View {
                 }
             }
         }
+        .tint(.musicRose)
         .preferredColorScheme(.dark)
     }
 
-    private func effectRow(id: String?, title: String, subtitle: String) -> some View {
-        Button {
-            player.setAudioEffect(id: id)
+    private func effectTile(_ preset: EffectPresetConfig) -> some View {
+        let selected = player.audioEffectID == preset.id
+        return Button {
+            player.setAudioEffect(id: preset.id)
         } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if player.audioEffectID == id {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.white)
-                }
+            VStack(spacing: 12) {
+                Image(systemName: selected ? "waveform.circle.fill" : "waveform")
+                    .font(.title)
+                Text(preset.name)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, minHeight: 102)
+            .foregroundStyle(selected ? Color.musicInk : .white)
+            .background(selected ? Color.musicRose : .white.opacity(0.07),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityHint(Text(preset.subtitle))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: - 辅助
@@ -651,7 +661,7 @@ struct PlayerView: View {
                 switch store.state {
                 case .idle, .loading:
                     ProgressView()
-                        .tint(.white)
+                        .tint(.musicRose)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .ready(let value):
                     LyricsView(

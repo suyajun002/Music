@@ -70,6 +70,7 @@ struct ConvertView: View {
         .listStyle(.plain)
         .animation(.snappy, value: service.jobs.count)
         .animation(.snappy, value: service.jobs.map(\.state))
+        .listeningSurface()
         .navigationTitle("转视频")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(

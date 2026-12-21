@@ -19,9 +19,9 @@ struct LyricsView: View {
                 LazyVStack(spacing: 14) {
                     ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
                         Text(line.text.isEmpty ? " " : line.text)
-                            .font(.system(size: index == currentIndex ? 20 : 17,
+                            .font(.system(size: index == currentIndex ? 26 : 23,
                                           weight: index == currentIndex ? .semibold : .regular))
-                            .foregroundStyle(index == currentIndex ? Color.primary : Color.secondary)
+                            .foregroundStyle(index == currentIndex ? Color.white : Color.white.opacity(0.46))
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                             .id(line.id)

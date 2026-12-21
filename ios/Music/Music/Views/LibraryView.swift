@@ -129,6 +129,7 @@ struct LibraryView: View {
             bottomBar
         }
         .preferredColorScheme(.dark)
+        .tint(.musicRose)
         .confirmationDialog("资料库", isPresented: $showsHomeMenu, titleVisibility: .hidden) {
             Button("按最近添加排序") { sort = .recent }
             Button("按标题排序") { sort = .title }
@@ -138,6 +139,7 @@ struct LibraryView: View {
         .sheet(item: $skipEditing) { item in
             skipEditor(item)
                 .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
                 .onDisappear {
                     player.endPreview()
                     previewing = nil
@@ -320,6 +322,7 @@ struct LibraryView: View {
                     }
                 }
             }
+            .listeningSurface()
             .navigationTitle("跳过开头 / 结尾")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -482,7 +485,7 @@ struct LibraryView: View {
             }
             .padding(12)
             .background(
-                isCurrent(item) ? Color.white.opacity(0.10) : Color.white.opacity(0.055),
+                isCurrent(item) ? Color.musicRose.opacity(0.12) : Color.clear,
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {

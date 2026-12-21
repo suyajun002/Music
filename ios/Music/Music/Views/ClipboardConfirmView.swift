@@ -28,7 +28,7 @@ struct ClipboardConfirmView: View {
     @State private var remaining = Self.countdownSeconds
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             // 蒙层：挡住底下页面的交互，避免倒计时期间误触到别的按钮
             Color.black.opacity(0.35)
                 .ignoresSafeArea()
@@ -36,7 +36,8 @@ struct ClipboardConfirmView: View {
                 .onTapGesture { /* 有意什么都不做：关框只能走「忽略」 */ }
 
             card
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
                 .frame(maxWidth: 420)
         }
         // 用任务而不是 Timer：视图消失（用户点了忽略/下载）时 sleep 会自动抛错退出，
@@ -126,7 +127,7 @@ struct ClipboardConfirmView: View {
             }
         }
         .padding(20)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.musicPanel, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .shadow(radius: 24, y: 8)
     }
 
@@ -151,7 +152,7 @@ struct ClipboardConfirmView: View {
     private var ringColor: Color {
         switch ringState {
         case .blocked, .nothingNew: return .orange
-        case .counting: return .accentColor
+        case .counting: return .musicRose
         }
     }
 

@@ -40,6 +40,7 @@ struct SettingsView: View {
                 loudnessSection
                 downloadSection
             }
+            .listeningSurface()
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

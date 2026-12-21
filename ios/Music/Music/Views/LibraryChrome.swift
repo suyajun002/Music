@@ -7,7 +7,7 @@ struct LibraryBackdrop: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.07, green: 0.08, blue: 0.09)
+            Color.musicInk
 
             if let url = artworkURL, let image = ArtworkCache.image(at: url) {
                 Color.clear
@@ -23,7 +23,7 @@ struct LibraryBackdrop: View {
             }
 
             RadialGradient(
-                colors: [Color(red: 0.35, green: 0.20, blue: 0.45).opacity(0.22), .clear],
+                colors: [Color.musicRose.opacity(0.14), .clear],
                 center: .topLeading,
                 startRadius: 0,
                 endRadius: 520
@@ -102,7 +102,7 @@ struct LibraryHeroCard: View {
 
                 if isCurrent {
                     ProgressView(value: min(1, max(0, progress)))
-                        .tint(.white)
+                        .tint(.musicRose)
                         .padding(.top, 14)
 
                     HStack {
@@ -121,7 +121,7 @@ struct LibraryHeroCard: View {
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(.black)
                             .frame(width: 42, height: 42)
-                            .background(.white, in: Circle())
+                            .background(Color.musicRose, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isCurrent && isPlaying ? "暂停" : "播放")
@@ -201,17 +201,17 @@ struct LibraryBottomBar: View {
                 Button(action: onPlay) {
                     ZStack {
                         Circle()
-                            .strokeBorder(.white, lineWidth: 2)
+                            .fill(Color.musicRose)
                             .frame(width: 58, height: 58)
                         Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 22, weight: .semibold))
                             .offset(x: isPlaying ? 0 : 2)
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.musicInk)
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
-                .offset(y: -14)
+                .offset(y: -6)
                 .accessibilityLabel(isPlaying ? "暂停" : "播放")
 
                 tab("设置", icon: "gearshape", action: onSettings)
@@ -221,7 +221,7 @@ struct LibraryBottomBar: View {
             .padding(.bottom, 2)
         }
         .background(.ultraThinMaterial)
-        .background(Color(red: 0.05, green: 0.06, blue: 0.07).opacity(0.94))
+        .background(Color.musicInk.opacity(0.92))
     }
 
     private func tab(
@@ -238,7 +238,7 @@ struct LibraryBottomBar: View {
                 Text(title)
                     .font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(active ? .white : .white.opacity(0.42))
+            .foregroundStyle(active ? Color.musicRose : .white.opacity(0.68))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
