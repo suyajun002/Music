@@ -129,7 +129,7 @@ legacy/mac-agent/            早期方案：Mac 上常驻 agent + ffmpeg 出 MP3
 
 ## 配套 skill
 
-早期版本在仓库里带过一份给 AI 编码助手（Claude Code / Codex）用的 skill 文件，记了取流链路、全部踩坑、命令行构建安装真机的完整流程和 UI 结构约定。**现在它只在作者本机维护，仓库里不再保留**（同一份内容维护两个副本必然对不上）。想照着改这个 App，看本文件的「取流原理」和「项目结构」两节，加上代码里的注释就够起步。
+[`skills/music-iphone-app/SKILL.md`](skills/music-iphone-app/SKILL.md) 是一份给 AI 编码助手（Claude Code / Codex）用的 skill，记了取流链路、全部踩坑、命令行构建安装真机的完整流程和 UI 结构约定。公开副本已脱敏：团队 ID / bundle id / 设备 UDID / 远端主机都用占位符，真实值放在本机 `~/.config/d2m/env`。
 
 ## 免责声明
 
