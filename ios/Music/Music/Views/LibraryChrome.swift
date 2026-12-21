@@ -4,10 +4,15 @@ import SwiftUI
 
 struct LibraryBackdrop: View {
     let artworkURL: URL?
+    var theme: LibraryTheme = .fallback
 
     var body: some View {
         ZStack {
-            Color.musicInk
+            LinearGradient(
+                colors: [theme.baseTop, theme.baseBottom],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
 
             if let url = artworkURL, let image = ArtworkCache.image(at: url) {
                 Color.clear
@@ -17,13 +22,13 @@ struct LibraryBackdrop: View {
                             .scaledToFill()
                             .blur(radius: 70)
                             .saturation(0.72)
-                            .opacity(0.24)
+                            .opacity(0.20)
                     }
                     .clipped()
             }
 
             RadialGradient(
-                colors: [Color.musicRose.opacity(0.14), .clear],
+                colors: [theme.glow.opacity(0.20), .clear],
                 center: .topLeading,
                 startRadius: 0,
                 endRadius: 520
@@ -48,6 +53,7 @@ struct LibraryHeroCard: View {
 
     let item: MediaItem
     let isCurrent: Bool
+    let theme: LibraryTheme
     let progress: Double
     let elapsedText: String
     let remainingText: String
@@ -86,7 +92,7 @@ struct LibraryHeroCard: View {
 
                     if isCurrent {
                         ProgressView(value: min(1, max(0, progress)))
-                            .tint(.musicRose)
+                            .tint(theme.accent)
                             .padding(.top, 14)
 
                         HStack {
@@ -143,6 +149,7 @@ struct LibraryHeroCard: View {
 
 struct LibraryBottomBar: View {
     let isPlaying: Bool
+    let theme: LibraryTheme
     let onPlay: () -> Void
     let onSettings: () -> Void
 
@@ -158,7 +165,7 @@ struct LibraryBottomBar: View {
                 Button(action: onPlay) {
                     ZStack {
                         Circle()
-                            .fill(Color.musicRose)
+                            .fill(theme.accent)
                             .frame(width: 58, height: 58)
                         Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 22, weight: .semibold))
@@ -178,7 +185,7 @@ struct LibraryBottomBar: View {
             .padding(.bottom, 2)
         }
         .background(.ultraThinMaterial)
-        .background(Color.musicInk.opacity(0.92))
+        .background(theme.baseBottom.opacity(0.92))
     }
 
     private func tab(
@@ -195,7 +202,7 @@ struct LibraryBottomBar: View {
                 Text(title)
                     .font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(active ? Color.musicRose : .white.opacity(0.68))
+            .foregroundStyle(active ? theme.accent : .white.opacity(0.68))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)

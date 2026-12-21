@@ -42,6 +42,12 @@ struct LibraryView: View {
         currentItem.flatMap { service.library.artworkURL(for: $0) }
     }
 
+    /// 当前曲目（播放中或暂停中）决定资料库主题；没有当前曲目时回退默认粉色。
+    private var currentTheme: LibraryTheme {
+        guard let item = currentItem else { return .fallback }
+        return LibraryThemeCache.theme(for: service.library.artworkURL(for: item))
+    }
+
     var body: some View {
         List {
             Section {
@@ -49,6 +55,7 @@ struct LibraryView: View {
                     LibraryHeroCard(
                         item: item,
                         isCurrent: item.id == player.currentID,
+                        theme: currentTheme,
                         progress: item.id == player.currentID ? player.progress : 0,
                         elapsedText: item.id == player.currentID ? player.elapsedText : "0:00",
                         remainingText: item.id == player.currentID ? player.remainingText : item.durationText,
@@ -94,12 +101,13 @@ struct LibraryView: View {
         .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
         .libraryListInsets()
-        .background(LibraryBackdrop(artworkURL: currentArtworkURL))
+        .background(LibraryBackdrop(artworkURL: currentArtworkURL, theme: currentTheme))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomBar
         }
         .preferredColorScheme(.dark)
-        .tint(.musicRose)
+        .tint(currentTheme.accent)
+        .animation(.easeInOut(duration: 0.45), value: currentTheme)
         .sheet(item: $skipEditing) { item in
             skipEditor(item)
                 .presentationDetents([.medium, .large])
@@ -114,6 +122,7 @@ struct LibraryView: View {
     private var bottomBar: some View {
         LibraryBottomBar(
             isPlaying: player.isPlaying,
+            theme: currentTheme,
             onPlay: { if let item = featuredItem { toggle(item) } },
             onSettings: { showsSettings = true }
         )
@@ -424,7 +433,7 @@ struct LibraryView: View {
             }
             .padding(12)
             .background(
-                isCurrent(item) ? Color.musicRose.opacity(0.12) : Color.clear,
+                isCurrent(item) ? currentTheme.accent.opacity(0.12) : Color.clear,
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {

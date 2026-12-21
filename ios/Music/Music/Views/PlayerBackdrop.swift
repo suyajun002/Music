@@ -5,10 +5,12 @@ import UIKit
 struct ArtworkPalette {
     let primary: UIColor
     let secondary: UIColor
+    let isFallback: Bool
 
     static let fallback = ArtworkPalette(
         primary: UIColor(red: 0.25, green: 0.33, blue: 0.58, alpha: 1),
-        secondary: UIColor(red: 0.55, green: 0.28, blue: 0.45, alpha: 1)
+        secondary: UIColor(red: 0.55, green: 0.28, blue: 0.45, alpha: 1),
+        isFallback: true
     )
 
     static func from(_ image: UIImage?) -> ArtworkPalette {
@@ -75,7 +77,7 @@ struct ArtworkPalette {
             let gap = abs(candidate.hue - primary.hue)
             return min(gap, 1 - gap) > 0.08 && abs(candidate.brightness - primary.brightness) > 0.04
         }?.color ?? Self.shifted(primary.color)
-        return ArtworkPalette(primary: primary.color, secondary: secondary)
+        return ArtworkPalette(primary: primary.color, secondary: secondary, isFallback: false)
     }
 
     func backgroundColors(for scheme: ColorScheme) -> (primary: Color, secondary: Color) {
