@@ -129,11 +129,16 @@ struct LibraryView: View {
         .padding(.bottom, 6)
         .background(
             LinearGradient(
-                colors: [Color.black.opacity(0.0), Color.black.opacity(0.80)],
+                stops: [
+                    .init(color: .black.opacity(0.0), location: 0),
+                    .init(color: .black.opacity(0.55), location: 0.35),
+                    .init(color: .black.opacity(0.88), location: 0.65),
+                    .init(color: .black.opacity(0.94), location: 1),
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 150)
+            .frame(height: 180)
             .ignoresSafeArea(edges: .bottom)
             .allowsHitTesting(false),
             alignment: .bottom
