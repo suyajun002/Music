@@ -45,7 +45,6 @@ struct LibraryBackdrop: View {
 
 struct LibraryHeroCard: View {
     @EnvironmentObject private var service: ConversionService
-    @EnvironmentObject private var player: MediaPlayer
 
     let item: MediaItem
     let isCurrent: Bool
@@ -71,17 +70,6 @@ struct LibraryHeroCard: View {
                 )
 
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text(isCurrent ? "继续播放" : "开始播放")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.88))
-                        Spacer()
-                        Text(isCurrent ? player.mode.label : item.durationText)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.88))
-                    }
-                    .shadow(color: .black.opacity(0.50), radius: 6, y: 1)
-
                     Spacer(minLength: 14)
 
                     Text(item.displayTitle)
