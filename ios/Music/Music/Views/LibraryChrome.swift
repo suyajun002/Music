@@ -55,86 +55,84 @@ struct LibraryHeroCard: View {
     let onOpen: () -> Void
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            artwork
+        Button(action: onOpen) {
+            ZStack(alignment: .bottomLeading) {
+                artwork
 
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.46), location: 0),
-                    .init(color: .black.opacity(0.14), location: 0.28),
-                    .init(color: .black.opacity(0.58), location: 0.60),
-                    .init(color: .black.opacity(0.88), location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.46), location: 0),
+                        .init(color: .black.opacity(0.14), location: 0.28),
+                        .init(color: .black.opacity(0.58), location: 0.60),
+                        .init(color: .black.opacity(0.88), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            Button(action: onOpen) {
-                Color.clear
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isCurrent ? "打开正在播放" : "播放这首并打开播放页")
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Text(isCurrent ? "继续播放" : "开始播放")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.88))
+                        Spacer()
+                        Text(isCurrent ? player.mode.label : item.durationText)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.88))
+                    }
+                    .shadow(color: .black.opacity(0.50), radius: 6, y: 1)
 
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text(isCurrent ? "继续播放" : "开始播放")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.88))
-                    Spacer()
-                    Text(isCurrent ? player.mode.label : item.durationText)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.88))
-                }
-                .shadow(color: .black.opacity(0.50), radius: 6, y: 1)
+                    Spacer(minLength: 14)
 
-                Spacer(minLength: 14)
+                    Text(item.displayTitle)
+                        .font(.system(size: 26, weight: .bold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.72)
+                        .shadow(color: .black.opacity(0.50), radius: 12, y: 2)
+                    Text(subtitle)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.white.opacity(0.84))
+                        .lineLimit(1)
+                        .padding(.top, 4)
+                        .shadow(color: .black.opacity(0.45), radius: 8, y: 1)
 
-                Text(item.displayTitle)
-                    .font(.system(size: 26, weight: .bold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.72)
-                    .shadow(color: .black.opacity(0.50), radius: 12, y: 2)
-                Text(subtitle)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.84))
-                    .lineLimit(1)
-                    .padding(.top, 4)
-                    .shadow(color: .black.opacity(0.45), radius: 8, y: 1)
+                    if isCurrent {
+                        ProgressView(value: min(1, max(0, progress)))
+                            .tint(.musicRose)
+                            .padding(.top, 14)
 
-                if isCurrent {
-                    ProgressView(value: min(1, max(0, progress)))
-                        .tint(.musicRose)
-                        .padding(.top, 14)
+                        HStack {
+                            Text(elapsedText)
+                            Spacer()
+                            Text(remainingText)
+                        }
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.78))
+                        .padding(.top, 3)
+                        .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
+                    }
 
                     HStack {
-                        Text(elapsedText)
                         Spacer()
-                        Text(remainingText)
+
+                        Text(isCurrent ? "正在播放" : "\(service.library.items.count) 首")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.72))
                     }
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.78))
-                    .padding(.top, 3)
-                    .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
+                    .padding(.top, 12)
                 }
-
-                HStack {
-                    Spacer()
-
-                    Text(isCurrent ? "正在播放" : "\(service.library.items.count) 首")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.72))
-                }
-                .padding(.top, 12)
+                .padding(18)
             }
-            .padding(18)
+            .frame(height: 218)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(.white.opacity(0.10), lineWidth: 0.5)
+            }
         }
-        .frame(height: 218)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(.white.opacity(0.10), lineWidth: 0.5)
-        }
+        .buttonStyle(.plain)
         .shadow(color: .black.opacity(0.28), radius: 24, y: 12)
+        .accessibilityLabel(isCurrent ? "打开正在播放" : "播放这首并打开播放页")
     }
 
     @ViewBuilder
