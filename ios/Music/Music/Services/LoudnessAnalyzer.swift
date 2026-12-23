@@ -16,29 +16,37 @@ struct LoudnessMeasurement: Codable, Equatable, Sendable {
 }
 
 enum LoudnessTarget {
-    /// Spotify / YouTube 等流媒体常用的目标响度。
-    static let integratedLUFS: Float = -14
+    /// 均衡目标响度。流媒体常用 -14，这里略高一点，响歌少压一些。
+    static let integratedLUFS: Float = -12
     /// 提升后允许的最高真峰值。
     static let ceilingDBTP: Float = -1
     /// 提升上限，防止把静音/坏文件拉爆。
     static let maximumBoostDB: Float = 12
+    /// 高于目标的曲目按差额的比例衰减（0.5 = 只压一半），避免响歌被压过头。
+    static let cutScale: Float = 0.5
     /// 衰减上限，防止异常测量把歌压没。
-    static let maximumCutDB: Float = -30
+    static let maximumCutDB: Float = -6
     /// 采样峰值到真峰值的保守余量。实测这批文件真峰值普遍比采样峰值高 1~2dB。
     static let truePeakMarginDB: Float = 2
 }
 
 enum LoudnessGain {
     /// 把这一首拉到目标响度所需的 dB 增益。
-    /// 先按目标算，再按真峰值上限让路：提升不能让 projected TP 超过 ceiling。
+    /// 低于目标：按目标提升（受提升上限约束）；高于目标：只压差额的一部分（受衰减上限约束）。
+    /// 最后再按真峰值上限让路：提升不能让 projected TP 超过 ceiling。
     static func gainDB(for measurement: LoudnessMeasurement) -> Float {
-        var gain = LoudnessTarget.integratedLUFS - measurement.integratedLUFS
-        gain = min(gain, LoudnessTarget.maximumBoostDB)
-        gain = max(gain, LoudnessTarget.maximumCutDB)
+        let raw = LoudnessTarget.integratedLUFS - measurement.integratedLUFS
+        var gain: Float
+        if raw >= 0 {
+            gain = min(raw, LoudnessTarget.maximumBoostDB)
+        } else {
+            gain = max(raw * LoudnessTarget.cutScale, LoudnessTarget.maximumCutDB)
+        }
 
-        let projected = measurement.estimatedTruePeakDBFS + gain
-        if projected > LoudnessTarget.ceilingDBTP {
-            gain -= projected - LoudnessTarget.ceilingDBTP
+        // 只有提升方向需要真峰值让路；衰减本身是在降电平，不二次叠加。
+        if gain > 0 {
+            let peakHeadroom = LoudnessTarget.ceilingDBTP - measurement.estimatedTruePeakDBFS
+            gain = min(gain, max(0, peakHeadroom))
         }
         return gain
     }
