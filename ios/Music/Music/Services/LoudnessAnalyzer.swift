@@ -39,19 +39,25 @@ enum LoudnessTarget {
 }
 
 enum LoudnessGain {
-    /// 把这一首拉到目标响度所需的 dB 增益，再叠加用户可调的整体 preamp。
+    /// 每首的基础均衡增益（**不含用户 preamp**）：
     ///
     /// - 低于目标：向目标提升，但先受实际采样峰值约束（0 dBFS 以内）
     /// - 高于目标：**不再衰减**，保持原声（"响歌少压"的终点就是不压）
-    /// - `preampDB`：用户滑杆的整体偏移；允许小幅越过峰值，越界交给 soft limiter 兜底
-    static func gainDB(for measurement: LoudnessMeasurement, preampDB: Float = 0) -> Float {
-        var gain: Float = 0
+    ///
+    /// 播放时用户 preamp 走 `LivePreamp` 实时乘上去，**不要**混进这里——
+    /// 否则拖滑杆就得重建 audioMix / tap，会卡顿甚至暂停。
+    static func baseGainDB(for measurement: LoudnessMeasurement) -> Float {
         let raw = LoudnessTarget.integratedLUFS - measurement.integratedLUFS
-        if raw > 0 {
-            gain = min(raw, LoudnessTarget.maximumBoostDB)
-            let headroom = LoudnessTarget.sampleCeilingDBFS - measurement.samplePeakDBFS
-            gain = min(gain, max(0, headroom))
-        }
+        guard raw > 0 else { return 0 }
+        var gain = min(raw, LoudnessTarget.maximumBoostDB)
+        let headroom = LoudnessTarget.sampleCeilingDBFS - measurement.samplePeakDBFS
+        gain = min(gain, max(0, headroom))
+        return gain
+    }
+
+    /// 含用户 preamp 的总增益（用于日志 / 单测 / 展示；播放时 preamp 由 `LivePreamp` 实时施加）。
+    static func gainDB(for measurement: LoudnessMeasurement, preampDB: Float = 0) -> Float {
+        let gain = baseGainDB(for: measurement)
         let preamp = min(max(preampDB, LoudnessTarget.preampMinDB), LoudnessTarget.preampMaxDB)
         let total = gain + preamp
         return min(max(total, LoudnessTarget.maximumCutDB), LoudnessTarget.maximumTotalBoostDB)

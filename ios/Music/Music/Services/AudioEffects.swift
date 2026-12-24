@@ -560,8 +560,12 @@ final class EffectProcessor {
             if channel == channels - 1 { noiseLP = x1 }
         }
 
-        if outputGain != 1 {
-            for i in 0..<frames { p[i] *= outputGain }
+        // 整体音量 preamp 实时读：拖滑杆只改 LivePreamp，不重建 tap，播放不中断。
+        // 放在 applyGuards 之前，越峰的部分仍由后面的 soft clip 兜底。
+        let livePreamp = LivePreamp.shared.linear
+        let totalGain = outputGain * livePreamp
+        if totalGain != 1 {
+            for i in 0..<frames { p[i] *= totalGain }
         }
     }
 

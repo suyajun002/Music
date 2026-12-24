@@ -62,6 +62,10 @@ struct LoudnessGainTests {
                     "高采样峰值的响歌保持原样")
 
         // 整体音量 preamp：叠在均衡结果之上，允许小幅越过峰值（由软限幅兜底）。
+        expectClose(LoudnessGain.baseGainDB(for: measurement(lufs: -18, samplePeak: -10)), 8,
+                    "基础增益不含 preamp")
+        expectClose(LoudnessGain.baseGainDB(for: measurement(lufs: -6, samplePeak: 0)), 0,
+                    "响歌基础增益为 0（不衰减）")
         expectClose(LoudnessGain.gainDB(for: measurement(lufs: -6, samplePeak: 0), preampDB: 1.5), 1.5,
                     "响歌在整体 +1.5 dB 时也变大 1.5 dB")
         expectClose(LoudnessGain.gainDB(for: measurement(lufs: -18, samplePeak: -10), preampDB: 1.5), 9.5,

@@ -46,11 +46,12 @@ final class LoudnessStore: ObservableObject {
         return record
     }
 
-    func gainDB(for item: MediaItem, fileURL: URL) -> Float? {
+    /// 每首的基础均衡增益（不含 preamp）。preamp 由 `LivePreamp` 在音频回调里实时乘。
+    func baseGainDB(for item: MediaItem, fileURL: URL) -> Float? {
         guard isEnabled else { return nil }
         let size = fileSize(at: fileURL)
         guard let measurement = measurement(for: item.id, fileSize: size) else { return nil }
-        return LoudnessGain.gainDB(for: measurement, preampDB: preampDB)
+        return LoudnessGain.baseGainDB(for: measurement)
     }
 
     func analyzeIfNeeded(id: String, url: URL) async {
@@ -63,11 +64,12 @@ final class LoudnessStore: ObservableObject {
             let measurement = try await LoudnessAnalyzer.measure(url: url, fileSize: size)
             records[id] = measurement
             persist()
-            let gain = LoudnessGain.gainDB(for: measurement, preampDB: preampDB)
+            let base = LoudnessGain.baseGainDB(for: measurement)
+            let total = LoudnessGain.gainDB(for: measurement, preampDB: preampDB)
             MusicDebug.log(String(
-                format: "响度：%@ %.1f LUFS，峰值 %.1f dBTP，增益 %+.1f dB",
+                format: "响度：%@ %.1f LUFS，采样峰值 %.1f dBFS，基础 %+.1f dB，整体 %+.1f dB（合计 %+.1f dB）",
                 String(id.prefix(8)), measurement.integratedLUFS,
-                measurement.estimatedTruePeakDBFS, gain))
+                measurement.samplePeakDBFS, base, preampDB, total))
         } catch {
             MusicDebug.log("响度：测量失败 \(id.prefix(8)) — \(error.localizedDescription)")
         }
@@ -202,37 +204,40 @@ private final class NormalizationTapContext {
     func teardown() { ready = false }
 
     func process(bufferList: UnsafeMutablePointer<AudioBufferList>, frames: Int) {
-        guard ready, gain != 1 else { return }
+        guard ready else { return }
+        // 基础增益 × 实时 preamp；拖动滑杆只改 LivePreamp，不重建 tap。
+        let totalGain = gain * LivePreamp.shared.linear
+        guard totalGain != 1 else { return }
         let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
 
         if isFloat {
             if isInterleaved {
                 guard buffers.count > 0, let raw = buffers[0].mData else { return }
                 let p = raw.assumingMemoryBound(to: Float.self)
-                for i in 0..<(frames * channels) { p[i] = limit(p[i] * gain) }
+                for i in 0..<(frames * channels) { p[i] = limit(p[i] * totalGain) }
             } else {
                 for channel in 0..<min(channels, buffers.count) {
                     guard let raw = buffers[channel].mData else { continue }
                     let p = raw.assumingMemoryBound(to: Float.self)
-                    for i in 0..<frames { p[i] = limit(p[i] * gain) }
+                    for i in 0..<frames { p[i] = limit(p[i] * totalGain) }
                 }
             }
         } else if bytesPerSample == 2 {
             if isInterleaved {
                 guard buffers.count > 0, let raw = buffers[0].mData else { return }
                 let p = raw.assumingMemoryBound(to: Int16.self)
-                for i in 0..<(frames * channels) { p[i] = scale(p[i]) }
+                for i in 0..<(frames * channels) { p[i] = scale(p[i], gain: totalGain) }
             } else {
                 for channel in 0..<min(channels, buffers.count) {
                     guard let raw = buffers[channel].mData else { continue }
                     let p = raw.assumingMemoryBound(to: Int16.self)
-                    for i in 0..<frames { p[i] = scale(p[i]) }
+                    for i in 0..<frames { p[i] = scale(p[i], gain: totalGain) }
                 }
             }
         }
     }
 
-    private func scale(_ sample: Int16) -> Int16 {
+    private func scale(_ sample: Int16, gain: Float) -> Int16 {
         let value = limit(Float(sample) / 32_768 * gain)
         return Int16((value * 32_767).rounded())
     }

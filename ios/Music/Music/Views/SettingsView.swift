@@ -286,7 +286,8 @@ struct SettingsView: View {
                     step: 0.5
                 )
                 .onChange(of: preampDB) { _ in
-                    player.refreshLoudness()
+                    // 只改实时增益，不重建 audioMix/tap —— 重建会让播放卡顿甚至暂停。
+                    player.refreshPreamp()
                 }
             }
             .disabled(!loudnessNormalization)

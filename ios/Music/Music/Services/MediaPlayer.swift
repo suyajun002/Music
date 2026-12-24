@@ -96,6 +96,8 @@ final class MediaPlayer: ObservableObject {
         let env = ProcessInfo.processInfo.environment["D2M_AUDIO_FX"]
         audioEffectID = (env == "1" ? "bassBoost" : env) ?? UserDefaults.standard.string(forKey: Self.audioEffectKey)
         configureSession()
+        // 整体音量先按存的 preamp 同步进实时增益盒，之后滑杆只改它、不重建 tap。
+        syncLivePreamp()
         observeAudioSession()
         addTimeObserver()
         observePlaybackStatus()
@@ -313,6 +315,7 @@ final class MediaPlayer: ObservableObject {
 
     /// 用户改「音量均衡」开关后立刻对当前这首生效，不用重放。
     func refreshLoudness() {
+        syncLivePreamp()
         if let item = currentPlayerItem ?? player.currentItem,
            let media = currentItem,
            let asset = item.asset as? AVURLAsset {
@@ -322,6 +325,17 @@ final class MediaPlayer: ObservableObject {
         if let next = preparedNext {
             refreshAudioMix(on: next.playerItem, asset: next.asset, media: next.media, fileURL: next.fileURL)
         }
+    }
+
+    /// 拖动「整体音量」滑杆时调用：只更新实时增益，**不重建 audioMix / tap**。
+    /// 播放中替换 MTAudioProcessingTap 会让 AVPlayer 卡顿甚至暂停，滑杆必须走这条路。
+    func refreshPreamp() {
+        syncLivePreamp()
+    }
+
+    private func syncLivePreamp() {
+        let db: Float = LoudnessStore.shared.isEnabled ? LoudnessStore.shared.preampDB : 0
+        LivePreamp.shared.setDB(db)
     }
 
     /// 给这一条挂上音效和/或响度增益。
@@ -341,13 +355,9 @@ final class MediaPlayer: ObservableObject {
         mixTokens[tokenKey] = token
 
         let preset = AudioEffectPresets.preset(id: audioEffectID)
-        let gainDB = LoudnessStore.shared.gainDB(for: media, fileURL: fileURL)
+        let baseGainDB = LoudnessStore.shared.baseGainDB(for: media, fileURL: fileURL)
 
-        if preset == nil, gainDB == nil {
-            playerItem.audioMix = nil
-            return
-        }
-        if preset == nil, let gainDB, abs(gainDB) < 0.05 {
+        if preset == nil, baseGainDB == nil {
             playerItem.audioMix = nil
             return
         }
@@ -369,24 +379,21 @@ final class MediaPlayer: ObservableObject {
 
                 let params = AVMutableAudioMixInputParameters(track: track)
                 if let preset {
-                    let tap = AudioEffectTap.make(preset: preset, extraGainDB: gainDB ?? 0)
+                    let tap = AudioEffectTap.make(preset: preset, extraGainDB: baseGainDB ?? 0)
                     params.audioTapProcessor = tap
-                    // tap 创建失败时，至少把“只衰减”的那部分用 audioMix 兜住。
-                    if tap == nil, let gainDB, gainDB < 0 {
-                        params.setVolume(Self.safeVolume(forDB: gainDB), at: .zero)
-                    }
-                    let extra = gainDB.map { String(format: "，响度 %+.1f dB", $0) } ?? ""
-                    MusicDebug.log("音效：\(preset.name)已挂上《\(media.displayTitle)》\(extra)")
-                } else if let gainDB, gainDB > 0 {
-                    guard let tap = NormalizationTap.make(gainDB: gainDB) else {
+                    let preamp = LoudnessStore.shared.isEnabled ? LoudnessStore.shared.preampDB : 0
+                    MusicDebug.log("音效：\(preset.name)已挂上《\(media.displayTitle)》，"
+                                    + "基础 \(String(format: "%+.1f", baseGainDB ?? 0)) dB，"
+                                    + "整体 \(String(format: "%+.1f", preamp)) dB（实时）")
+                } else if let baseGainDB {
+                    guard let tap = NormalizationTap.make(gainDB: baseGainDB) else {
                         MusicDebug.log("响度：提升 tap 没装上，这首按原声放")
                         return
                     }
                     params.audioTapProcessor = tap
-                    MusicDebug.log("响度：《\(media.displayTitle)》提升 \(String(format: "%+.1f", gainDB))dB")
-                } else if let gainDB {
-                    params.setVolume(Self.safeVolume(forDB: gainDB), at: .zero)
-                    MusicDebug.log("响度：《\(media.displayTitle)》压低 \(String(format: "%+.1f", gainDB))dB")
+                    let preamp = LoudnessStore.shared.preampDB
+                    MusicDebug.log("响度：《\(media.displayTitle)》基础 \(String(format: "%+.1f", baseGainDB)) dB，"
+                                    + "整体 \(String(format: "%+.1f", preamp)) dB（实时）")
                 }
 
                 let mix = AVMutableAudioMix()
@@ -403,10 +410,6 @@ final class MediaPlayer: ObservableObject {
         if currentPlayerItem === playerItem { return true }
         if preparedNext?.playerItem === playerItem { return true }
         return false
-    }
-
-    private static func safeVolume(forDB db: Float) -> Float {
-        min(1, max(0, LoudnessGain.linearGain(forDB: db)))
     }
 
     // MARK: - 收听位置存档
@@ -1149,6 +1152,28 @@ private func finishAtTrim() {
             MusicDebug.log("无缝演示 ✅ 通过：结尾自动接下一首，没重建 item")
         } else {
             MusicDebug.log("无缝演示 ❌ 失败：\(changed ? "切歌走了手动重建路径" : "到结尾没有自动切下一首")")
+        }
+    }
+
+    /// 调试用：`D2M_PREAMP_DEMO=1` 在播放中实时改 preamp，验证不会暂停播放。
+    /// 走的就是滑杆的同一条实时增益路径（`LivePreamp`），不重建 audioMix/tap。
+    func runPreampDemoIfRequested() async {
+        guard ProcessInfo.processInfo.environment["D2M_PREAMP_DEMO"] == "1" else { return }
+        guard currentID != nil else {
+            MusicDebug.log("整体音量演示：没有在放的东西，跳过")
+            return
+        }
+        try? await Task.sleep(for: .seconds(2))
+        let before = player.timeControlStatus == .playing
+        LivePreamp.shared.setDB(3.0)
+        try? await Task.sleep(for: .seconds(1.5))
+        let after = player.timeControlStatus == .playing
+        LivePreamp.shared.setDB(LoudnessStore.shared.isEnabled ? LoudnessStore.shared.preampDB : 0)
+        MusicDebug.log("整体音量演示：实时改 +3 dB 前在放=\(before ? "是" : "否")，改后在放=\(after ? "是" : "否")")
+        if before, after {
+            MusicDebug.log("整体音量演示 ✅ 通过：滑杆通路不暂停播放")
+        } else {
+            MusicDebug.log("整体音量演示 ❌ 失败：改增益时播放状态变了")
         }
     }
 
