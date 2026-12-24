@@ -73,6 +73,7 @@ struct RootView: View {
             await player.runJumpDemoIfRequested()
             await player.runModeDemoIfRequested()
             await player.runPreviewDemoIfRequested()
+            await player.runGaplessDemoIfRequested()
             await service.submitDemoLinkIfRequested()
         }
         // 启动时识别一次剪贴板：确认框挂在根上，设置页之外也能看到。

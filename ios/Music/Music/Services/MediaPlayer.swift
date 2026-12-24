@@ -43,7 +43,9 @@ final class MediaPlayer: ObservableObject {
     /// 引擎按 id 组装模块链 —— 加一套音效只改 JSON，不动代码、不发版。
     @Published private(set) var audioEffectID: String?
 
-    let player = AVPlayer()
+    /// 用队列播放器而不是单条 AVPlayer：提前入队的下一首由它自己无缝接上，
+    /// 这是「无缝连播」和单一 item 结尾前临时 replace 的根本区别。
+    let player = AVQueuePlayer()
     /// 歌词：播放页要全量，锁屏/灵动岛的「正在播放」只能借副标题位显示当前这一句。
     let lyrics = LyricsStore()
     private var timeObserver: Any?
@@ -52,8 +54,22 @@ final class MediaPlayer: ObservableObject {
     private var audioSessionObservers: [NSObjectProtocol] = []
     private var artworkLoader: @MainActor (MediaItem) -> URL? = { _ in nil }
     private var fileResolver: @MainActor (MediaItem) -> URL = { _ in URL(fileURLWithPath: "/dev/null") }
-    /// 每次重建 audioMix 自增；异步取完音轨后用它挡掉过期的挂载。
-    private var mixGeneration = 0
+    /// 正在放的那条 AVPlayerItem；队列自动切到下一首时它也跟着换。
+    private var currentPlayerItem: AVPlayerItem?
+    /// 已提前建好、挂好音效/响度并插入队列的下一首。
+    private struct PreparedNext {
+        let media: MediaItem
+        let asset: AVURLAsset
+        let playerItem: AVPlayerItem
+        let fileURL: URL
+    }
+    private var preparedNext: PreparedNext?
+    /// 异步挂 audioMix 时用来挡过期任务：按 AVPlayerItem 记 token。
+    private var mixTokens: [ObjectIdentifier: UUID] = [:]
+    private var itemEndObserver: NSObjectProtocol?
+    private var currentItemObservation: NSKeyValueObservation?
+    /// 最近一次自动换歌是不是走的队列无缝衔接（真机自检用）。
+    private var lastHandoffWasSeamless = false
     /// App 当前是否在前台。暂停后切到别的 App / 桌面时，用它决定要不要收掉自建灵动岛。
     /// 播放中切走仍要保留，所以不能只看 scenePhase 就一律 end。
     private var isAppForeground = true
@@ -83,6 +99,7 @@ final class MediaPlayer: ObservableObject {
         observeAudioSession()
         addTimeObserver()
         observePlaybackStatus()
+        observeQueueHandoff()
         registerRemoteCommands()
         migrateLegacySavePoint()
     }
@@ -114,8 +131,7 @@ final class MediaPlayer: ObservableObject {
         guard duration > 0 else { return duration }
         let trim = IntroSkip.shared.endTrim(for: currentID)
         // 跳过结尾比整首还长 → 当没设（不然这首直接没得放）
-        guard trim > 0, trim < duration - 1 else { return duration }
-        return duration - trim
+        return PlaybackHandoff.forwardEndSeconds(duration: duration, endTrim: trim) ?? duration
     }
 
     /// 试听用：临时盖在这首头上的「从哪到哪」，放完这一段就恢复原设置。
@@ -189,7 +205,8 @@ final class MediaPlayer: ObservableObject {
         let plan = makeOrder(startingAt: startIndex)
         order = plan.order
         index = plan.index
-        startCurrent(restoringPosition: true, countAsPlay: false)
+        // 试听绝不能自动切下一首：不预入队下一首，到点由周期观察者收掉试听。
+        startCurrent(restoringPosition: true, countAsPlay: false, preparesNext: false)
     }
 
     /// 当前这首（`index` 指的是 `order`，真正的内容在 `queue`）。
@@ -248,6 +265,8 @@ final class MediaPlayer: ObservableObject {
         let plan = makeOrder(startingAt: qi)
         order = plan.order
         index = plan.index
+        // 下一首是谁已经变了：换掉提前预载的条目。
+        refreshUpcomingItem()
         MusicDebug.log("播放模式：\(new.label)（当前《\(currentTitle)》不变，只重排后续）")
     }
 
@@ -294,10 +313,15 @@ final class MediaPlayer: ObservableObject {
 
     /// 用户改「音量均衡」开关后立刻对当前这首生效，不用重放。
     func refreshLoudness() {
-        guard let media = currentItem,
-              let item = player.currentItem,
-              let asset = item.asset as? AVURLAsset else { return }
-        refreshAudioMix(on: item, asset: asset, media: media, fileURL: fileResolver(media))
+        if let item = currentPlayerItem ?? player.currentItem,
+           let media = currentItem,
+           let asset = item.asset as? AVURLAsset {
+            refreshAudioMix(on: item, asset: asset, media: media, fileURL: fileResolver(media))
+        }
+        // 下一首的 mix 也要立刻跟着改，否则切音效后下一首还按旧配置放。
+        if let next = preparedNext {
+            refreshAudioMix(on: next.playerItem, asset: next.asset, media: next.media, fileURL: next.fileURL)
+        }
     }
 
     /// 给这一条挂上音效和/或响度增益。
@@ -312,8 +336,9 @@ final class MediaPlayer: ObservableObject {
         media: MediaItem,
         fileURL: URL
     ) {
-        mixGeneration += 1
-        let generation = mixGeneration
+        let tokenKey = ObjectIdentifier(playerItem)
+        let token = UUID()
+        mixTokens[tokenKey] = token
 
         let preset = AudioEffectPresets.preset(id: audioEffectID)
         let gainDB = LoudnessStore.shared.gainDB(for: media, fileURL: fileURL)
@@ -335,8 +360,10 @@ final class MediaPlayer: ObservableObject {
                     MusicDebug.log("音频混合：这首没有音轨，跳过")
                     return
                 }
-                guard self.mixGeneration == generation, self.player.currentItem === playerItem else {
-                    MusicDebug.log("音频混合：音轨加载完时已经切歌，丢掉这次的 mix")
+                // 只要求「还是当前的、或者是已经排好的下一首」；不能只认 player.currentItem，
+                // 否则提前挂到下一首的 mix 会在它还没顶上时被丢掉。
+                guard self.mixTokens[tokenKey] == token, self.isTrackedForMix(playerItem) else {
+                    MusicDebug.log("音频混合：音轨加载完时这条已经不在队列里，丢掉这次的 mix")
                     return
                 }
 
@@ -349,17 +376,17 @@ final class MediaPlayer: ObservableObject {
                         params.setVolume(Self.safeVolume(forDB: gainDB), at: .zero)
                     }
                     let extra = gainDB.map { String(format: "，响度 %+.1f dB", $0) } ?? ""
-                    MusicDebug.log("音效：\(preset.name)已挂上《\(self.currentTitle)》\(extra)")
+                    MusicDebug.log("音效：\(preset.name)已挂上《\(media.displayTitle)》\(extra)")
                 } else if let gainDB, gainDB > 0 {
                     guard let tap = NormalizationTap.make(gainDB: gainDB) else {
                         MusicDebug.log("响度：提升 tap 没装上，这首按原声放")
                         return
                     }
                     params.audioTapProcessor = tap
-                    MusicDebug.log("响度：《\(self.currentTitle)》提升 \(String(format: "%+.1f", gainDB))dB")
+                    MusicDebug.log("响度：《\(media.displayTitle)》提升 \(String(format: "%+.1f", gainDB))dB")
                 } else if let gainDB {
                     params.setVolume(Self.safeVolume(forDB: gainDB), at: .zero)
-                    MusicDebug.log("响度：《\(self.currentTitle)》压低 \(String(format: "%+.1f", gainDB))dB")
+                    MusicDebug.log("响度：《\(media.displayTitle)》压低 \(String(format: "%+.1f", gainDB))dB")
                 }
 
                 let mix = AVMutableAudioMix()
@@ -369,6 +396,13 @@ final class MediaPlayer: ObservableObject {
                 MusicDebug.log("音频混合：取音轨失败 \(error.localizedDescription)，这首按原声放")
             }
         }
+    }
+
+    /// 要挂 mix 的条目必须还在「当前」或「已排好的下一首」里，否则异步回来时已经过期。
+    private func isTrackedForMix(_ playerItem: AVPlayerItem) -> Bool {
+        if currentPlayerItem === playerItem { return true }
+        if preparedNext?.playerItem === playerItem { return true }
+        return false
     }
 
     private static func safeVolume(forDB db: Float) -> Float {
@@ -512,7 +546,7 @@ final class MediaPlayer: ObservableObject {
     ///   手动切歌要接（「切走再切回来不用重听」）；**放完自动跳下一首要传 false** ——
     ///   一首歌唱完了自然想听下一首的开头，这时候把下一首拉到二十分钟处是惊吓不是贴心。
     /// - Parameter countAsPlay: 要不要记进「被随机到过」的账本。只有试听传 false。
-    private func startCurrent(restoringPosition: Bool, countAsPlay: Bool = true) {
+    private func startCurrent(restoringPosition: Bool, countAsPlay: Bool = true, preparesNext: Bool = true) {
         guard let item = currentItem else { return }
 
         // 存档「正要离开的那首」，必须在 `currentID` 被改写**之前**：
@@ -526,10 +560,19 @@ final class MediaPlayer: ObservableObject {
         // `preview()` 是在 `play()` **之后**才挂上区间的，所以这里清不会误伤它。
         previewRange = nil
 
+        // 手动切歌走重建队列的路：清掉上一轮预载的下一首，AVQueuePlayer 只留当前这一条。
+        clearPreparedNext()
+        if let old = currentPlayerItem {
+            mixTokens.removeValue(forKey: ObjectIdentifier(old))
+        }
+        player.removeAllItems()
+        lastHandoffWasSeamless = false
+
         let fileURL = fileResolver(item)
         let asset = AVURLAsset(url: fileURL)
         let playerItem = AVPlayerItem(asset: asset)
-        player.replaceCurrentItem(with: playerItem)
+        player.insert(playerItem, after: nil)
+        currentPlayerItem = playerItem
         refreshAudioMix(on: playerItem, asset: asset, media: item, fileURL: fileURL)
         // 老条目还没测过就后台补测；下一次播放就会带上增益。
         Task { await LoudnessStore.shared.analyzeIfNeeded(id: item.id, url: fileURL) }
@@ -551,6 +594,9 @@ final class MediaPlayer: ObservableObject {
         PlayIntentLog.write("start playing \(item.displayTitle)")
         MediaIntentDonation.donatePlayback(of: item)
         if restoringPosition { restorePosition(for: item) } else { applyIntroSkip(for: item) }
+        updateForwardPlaybackEndTime()
+        // 提前把下一首建好、挂好音效/响度并插入队列，结尾处由 AVQueuePlayer 无缝接上。
+        if preparesNext { prepareNextAndEnqueue() }
     }
 
     /// 跳到这首设好的起点（「跳过前奏」）。没设过就什么都不做。
@@ -621,6 +667,7 @@ final class MediaPlayer: ObservableObject {
     func markEndTrimHere() {
         guard let id = currentID, duration > 0, elapsed > 0 else { return }
         IntroSkip.shared.setEndTrim(duration - elapsed, for: id)
+        updateForwardPlaybackEndTime()
         MusicDebug.log("设跳过结尾：《\(currentTitle)》从 \(Int(elapsed))s 起不要（末尾省 \(Int(duration - elapsed))s）")
     }
 
@@ -656,6 +703,213 @@ private func finishAtTrim() {
         player.pause()
     }
 
+    // MARK: - 无缝连歌（AVQueuePlayer 提前预载下一首）
+
+    /// 下一首（按当前顺序），没有就是 nil。
+    private var upcomingItem: MediaItem? {
+        let nextIndex = index + 1
+        guard order.indices.contains(nextIndex) else { return nil }
+        let qi = order[nextIndex]
+        guard queue.indices.contains(qi) else { return nil }
+        return queue[qi]
+    }
+
+    /// 提前建好下一首的 AVPlayerItem、挂好音效/响度，插到当前条目之后。
+    /// AVQueuePlayer 会在当前条目结束（自然结尾或 forwardPlaybackEndTime）时自己接上。
+    private func prepareNextAndEnqueue() {
+        guard previewRange == nil, let next = upcomingItem else {
+            clearPreparedNext()
+            return
+        }
+        let fileURL = fileResolver(next)
+        if let existing = preparedNext,
+           existing.media.id == next.id,
+           existing.fileURL == fileURL,
+           player.items().contains(where: { $0 === existing.playerItem }) {
+            return
+        }
+
+        clearPreparedNext()
+        let asset = AVURLAsset(url: fileURL)
+        let playerItem = AVPlayerItem(asset: asset)
+        let prepared = PreparedNext(media: next, asset: asset, playerItem: playerItem, fileURL: fileURL)
+        preparedNext = prepared
+        refreshAudioMix(on: playerItem, asset: asset, media: next, fileURL: fileURL)
+        // 没测过响度的老条目：测完立刻补一次 mix，尽量赶在它真正开始前带上增益。
+        Task { [weak self] in
+            await LoudnessStore.shared.analyzeIfNeeded(id: next.id, url: fileURL)
+            guard let self, self.preparedNext?.playerItem === playerItem else { return }
+            self.refreshAudioMix(on: playerItem, asset: asset, media: next, fileURL: fileURL)
+        }
+
+        guard let current = currentPlayerItem, player.currentItem === current else { return }
+        // 有下一首时不要在分界点等缓冲，否则又会多出一段停顿。
+        player.automaticallyWaitsToMinimizeStalling = false
+        if player.canInsert(playerItem, after: current) {
+            player.insert(playerItem, after: current)
+            MusicDebug.log("无缝预载：下一首《\(next.displayTitle)》已入队")
+        } else {
+            MusicDebug.log("无缝预载：队列暂时不接受《\(next.displayTitle)》")
+        }
+        updateForwardPlaybackEndTime(for: playerItem, media: next, duration: next.durationSec ?? 0)
+    }
+
+    private func clearPreparedNext() {
+        guard let old = preparedNext else { return }
+        preparedNext = nil
+        mixTokens.removeValue(forKey: ObjectIdentifier(old.playerItem))
+        if player.items().contains(where: { $0 === old.playerItem }) {
+            player.remove(old.playerItem)
+        }
+    }
+
+    /// 重排队列（切随机/顺序等）后，下一首变了：把预载的条目换掉。
+    private func refreshUpcomingItem() {
+        guard currentID != nil else { return }
+        clearPreparedNext()
+        if previewRange == nil { prepareNextAndEnqueue() }
+    }
+
+    /// 把「跳过结尾」落成 `AVPlayerItem.forwardPlaybackEndTime`：
+    /// 到该结束的地方 AVQueuePlayer 会发 DidPlayToEnd 并自动接下一首，才是无缝的。
+    private func updateForwardPlaybackEndTime(
+        for playerItem: AVPlayerItem? = nil,
+        media: MediaItem? = nil,
+        duration knownDuration: Double? = nil
+    ) {
+        guard previewRange == nil else { return }
+        let targetItem = playerItem ?? currentPlayerItem
+        let targetMedia = media ?? currentItem
+        guard let targetItem, let targetMedia else { return }
+        let loaded = targetItem.duration.seconds
+        let total = (loaded.isFinite && loaded > 0) ? loaded : (knownDuration ?? targetMedia.durationSec ?? 0)
+        let trim = IntroSkip.shared.endTrim(for: targetMedia.id)
+        let desired: CMTime
+        if let seconds = PlaybackHandoff.forwardEndSeconds(duration: total, endTrim: trim) {
+            desired = CMTime(seconds: seconds, preferredTimescale: 600)
+        } else {
+            desired = .invalid
+        }
+        if CMTimeCompare(targetItem.forwardPlaybackEndTime, desired) != 0 {
+            targetItem.forwardPlaybackEndTime = desired
+            if desired.isNumeric {
+                MusicDebug.log("跳过结尾：《\(targetMedia.displayTitle)》在 \(Int(desired.seconds))s 结束")
+            }
+        }
+    }
+
+    /// 监听条目结束 + 队列自动切歌（KVO currentItem 兜住通知时序差异）。
+    private func observeQueueHandoff() {
+        itemEndObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            guard let ended = note.object as? AVPlayerItem else { return }
+            Task { @MainActor [weak self] in
+                self?.handleItemDidPlayToEnd(ended)
+            }
+        }
+        currentItemObservation = player.observe(\.currentItem, options: [.new]) { [weak self] player, _ in
+            guard let item = player.currentItem else { return }
+            Task { @MainActor [weak self] in
+                guard let self,
+                      let next = self.preparedNext,
+                      item === next.playerItem,
+                      item !== self.currentPlayerItem else { return }
+                self.adoptPreloadedNext(next)
+            }
+        }
+    }
+
+    private func handleItemDidPlayToEnd(_ ended: AVPlayerItem) {
+        guard ended === currentPlayerItem else { return }
+        // 周期观察者是 0.5 秒一轮，最后这一格可能还没更新；到结尾就把 elapsed 对齐到终点，
+        // 否则 savePosition 会把这首记成「快听完」而不是片尾（片尾按约定存 0）。
+        let end = activeEnd
+        if end > 0 { elapsed = end }
+        let preloaded = preparedNext
+        let preparedIsCurrent = preloaded.map { player.currentItem === $0.playerItem } ?? false
+        let preparedIsQueued: Bool = {
+            guard let preloaded else { return false }
+            return player.items().contains(where: { $0 === preloaded.playerItem })
+        }()
+        let action = PlaybackHandoff.actionForItemEnd(
+            previewing: previewRange != nil,
+            hasNext: hasNext,
+            preparedIsCurrent: preparedIsCurrent,
+            preparedIsQueued: preparedIsQueued
+        )
+        switch action {
+        case .endPreview:
+            endPreview()
+        case .adoptPreloaded:
+            if let preloaded { adoptPreloadedNext(preloaded) }
+        case .advanceThenAdopt:
+            MusicDebug.log("无缝接歌：自动切歌没顶上，用 advanceToNextItem 兜底")
+            player.advanceToNextItem()
+            if let preloaded, player.currentItem === preloaded.playerItem {
+                adoptPreloadedNext(preloaded)
+            } else {
+                lastHandoffWasSeamless = false
+                index += 1
+                startCurrent(restoringPosition: false)
+            }
+        case .manualNext:
+            MusicDebug.log("无缝接歌：下一首没提前入队，退回手动切歌")
+            lastHandoffWasSeamless = false
+            index += 1
+            startCurrent(restoringPosition: false)
+        case .stopAtEnd:
+            savePosition()
+            MusicDebug.log("播放结束：《\(currentTitle)》")
+            player.pause()
+        }
+    }
+
+    /// AVQueuePlayer 已经自动切到预载的下一首：只接续状态，不重建 item（无缝的关键）。
+    private func adoptPreloadedNext(_ next: PreparedNext) {
+        // 预载之后队列如果被重排过，宁可退回手动切歌，也别把对不上的歌当成下一首。
+        guard upcomingItem?.id == next.media.id else {
+            MusicDebug.log("无缝接歌：预载的下一首跟当前队列对不上，退回手动切歌")
+            lastHandoffWasSeamless = false
+            index += 1
+            startCurrent(restoringPosition: false)
+            return
+        }
+        let finished = currentPlayerItem
+        let oldEnd = effectiveEnd
+        if oldEnd > 0 { elapsed = max(elapsed, oldEnd) }
+        savePosition()
+        if let finished { mixTokens.removeValue(forKey: ObjectIdentifier(finished)) }
+        preparedNext = nil
+        previewRange = nil
+        lastHandoffWasSeamless = true
+
+        index += 1
+        currentPlayerItem = next.playerItem
+        let item = next.media
+        currentID = item.id
+        PlaybackStatsStore.shared.recordStart(for: item.id)
+        currentTitle = item.displayTitle
+        elapsed = 0
+        duration = item.durationSec ?? 0
+        Task { await lyrics.load(id: item.id, title: item.displayTitle, duration: item.durationSec ?? 0) }
+        artwork = artworkLoader(item).flatMap { UIImage(contentsOfFile: $0.path) }
+        currentKind = item.kind
+        showsVideo = item.kind.hasPicture
+        isPlaying = true
+        player.play()
+        updateNowPlaying()
+        syncLiveActivity()
+        PlayIntentLog.write("start playing \(item.displayTitle)")
+        MediaIntentDonation.donatePlayback(of: item)
+        applyIntroSkip(for: item)
+        updateForwardPlaybackEndTime()
+        prepareNextAndEnqueue()
+        MusicDebug.log("无缝接歌：《\(item.displayTitle)》（队列自动接上）")
+    }
+
     // MARK: - 试听（「跳过开头/结尾」编辑框里用）
 
     /// 按**还没保存**的数字试听 `[from, to]`：跳到这首、放这一段、到点自己停。
@@ -680,6 +934,8 @@ private func finishAtTrim() {
                                     origin: existing.origin,
                                     wasPlaying: existing.wasPlaying)
             previewRange = existing
+            // 试听区间由 `activeEnd` + 周期观察者收尾；先摘掉存盘的「跳过结尾」终点。
+            player.currentItem?.forwardPlaybackEndTime = .invalid
             seekDirectly(toSeconds: from)
             if !isPlaying { play() }
             MusicDebug.log("试听（改区间）：《\(item.title)》\(Self.format(from)) → \(Self.format(to))")
@@ -697,10 +953,14 @@ private func finishAtTrim() {
         // （跳过开头/结尾、续播位置）。先设试听区间的话那一步还得再判一次；
         // 放在后面，接着自己的 seek 就一步到位、也不会闪一下旧的位置。
         previewRange = PreviewRange(from: from, to: to, origin: origin, wasPlaying: wasPlaying)
+        // 试听区间可能落在存盘的「跳过结尾」之后，先把那个终点摘掉，
+        // 否则 AVQueuePlayer 会在旧终点处提前结束。
+        player.currentItem?.forwardPlaybackEndTime = .invalid
         seekDirectly(toSeconds: from)
         // 起播失败（比如这首正好被删了）也别把试听状态留在那儿
         guard currentID == item.id else {
             previewRange = nil
+            updateForwardPlaybackEndTime()
             return
         }
         MusicDebug.log("试听：《\(item.title)》\(Self.format(from)) → \(Self.format(to))"
@@ -711,6 +971,12 @@ private func finishAtTrim() {
     func endPreview() {
         guard let p = previewRange else { return }
         previewRange = nil
+        defer {
+            // 试听时摘掉的「跳过结尾」终点要恢复；必须在 seek 回原位之后，
+            // 不然播放头还在试听区间里时设终点会被立刻判定为结束。
+            updateForwardPlaybackEndTime()
+            prepareNextAndEnqueue()
+        }
         guard let origin = p.origin else {
             // 换歌试听：不换回原曲，但**回到这首的开头**再停。
             // 不能把播放头留在试听区间的结尾点上 —— 用户再点一次试听时，
@@ -722,7 +988,12 @@ private func finishAtTrim() {
             return
         }
         seekDirectly(toSeconds: origin)
-        if !p.wasPlaying { pause() }
+        if p.wasPlaying {
+            // 自然到点时可能已经停在结尾；恢复原位后要接着放。
+            if player.timeControlStatus != .playing { player.play() }
+        } else {
+            pause()
+        }
         MusicDebug.log("试听结束：《\(currentTitle)》回到 \(Int(origin))s")
     }
 
@@ -846,12 +1117,49 @@ private func finishAtTrim() {
                         + "现在 currentID=\(currentID ?? "nil")")
     }
 
+    /// 调试用：`D2M_GAPLESS_DEMO=1` 把当前这首跳到快结束，等 AVQueuePlayer 自动接下一首。
+    /// 验的是「下一首提前入队 → 自然结尾自动接上 → 状态跟着换」这条真实链路。
+    func runGaplessDemoIfRequested() async {
+        guard ProcessInfo.processInfo.environment["D2M_GAPLESS_DEMO"] == "1" else { return }
+        guard queue.count >= 2 else {
+            MusicDebug.log("无缝演示：队列不足 2 首，跳过")
+            return
+        }
+        if currentID == nil { play(items: queue, startIndex: 0) }
+        try? await Task.sleep(for: .seconds(2))
+        guard let beforeID = currentID, hasNext else {
+            MusicDebug.log("无缝演示：没有下一首，跳过")
+            return
+        }
+        let total = activeEnd > 0 ? activeEnd : (duration > 0 ? duration : (currentItem?.durationSec ?? 0))
+        guard total > 2 else {
+            MusicDebug.log("无缝演示：当前时长不足 2 秒，跳过")
+            return
+        }
+        let target = max(0, total - 2.0)
+        MusicDebug.log("无缝演示：在《\(currentTitle)》跳到 \(String(format: "%.1f", target))s"
+                        + "（total≈\(String(format: "%.1f", total))s），下一首预载=\(preparedNext != nil ? "有" : "无")")
+        seekDirectly(toSeconds: target)
+        try? await Task.sleep(for: .seconds(6))
+        let changed = currentID != beforeID
+        let seamless = lastHandoffWasSeamless
+        MusicDebug.log("无缝演示 收尾：换歌=\(changed ? "是" : "否") 无缝接上=\(seamless ? "是" : "否")"
+                        + " 现在=《\(currentTitle)》")
+        if changed, seamless {
+            MusicDebug.log("无缝演示 ✅ 通过：结尾自动接下一首，没重建 item")
+        } else {
+            MusicDebug.log("无缝演示 ❌ 失败：\(changed ? "切歌走了手动重建路径" : "到结尾没有自动切下一首")")
+        }
+    }
+
     func toggle() {
         guard currentID != nil else { return }
         // 以播放器的真实状态为准，不看界面上的图标
         if player.timeControlStatus == .playing {
             player.pause()
         } else {
+            // 试听或暂停期间可能还没把下一首排上；开始播之前补一次预载。
+            if previewRange == nil { prepareNextAndEnqueue() }
             player.play()
         }
     }
@@ -941,7 +1249,10 @@ private func finishAtTrim() {
         // 试听状态一并清掉：播放器都要停了，没有"这一段"可言了
         previewRange = nil
         player.pause()
-        player.replaceCurrentItem(with: nil)
+        clearPreparedNext()
+        player.removeAllItems()
+        currentPlayerItem = nil
+        mixTokens.removeAll()
         queue = []
         order = []
         index = 0
@@ -1017,10 +1328,14 @@ private func finishAtTrim() {
                 // 正在拖进度条：这一轮的位置由手指说了算，别回写（回写就把进度条拽回去了），
                 // 也别在这里判「播完了」—— 拖到末尾不等于这首放完了。
                 guard !self.isScrubbing else { return }
+                // 无缝切歌那一瞬间 player.currentItem 已经是下一首、我们的元数据还没接上；
+                // 这一轮交给 `observeQueueHandoff()` 的交接逻辑，别把新条目的 0 秒写到旧歌上。
+                guard self.player.currentItem === self.currentPlayerItem else { return }
                 self.elapsed = time.seconds.isFinite ? time.seconds : 0
                 if let itemDuration = self.player.currentItem?.duration.seconds,
                    itemDuration.isFinite, itemDuration > 0 {
                     self.duration = itemDuration
+                    self.updateForwardPlaybackEndTime()
                 }
                 // 播完自动下一首。**不接上次位置**（见 `startCurrent(restoringPosition:)`）：
                 // 一首刚放完，下一首该从开头起，而不是跳到它上次被听到一半的地方。
@@ -1030,16 +1345,12 @@ private func finishAtTrim() {
                 // 试听时 `activeEnd` 就是试听区间的结尾点，所以试听到点会自己收尾。
                 let end = self.activeEnd
                 if self.isPlaying, end > 0, self.elapsed >= end - 0.25 {
-                    // ⚠️ **无条件交给 `finishAtTrim()` 决定**，别在这里先判 `hasNext`。
-                    // 这里曾经写的是 `if self.hasNext { 切下一首 } else { finishAtTrim() }`，
-                    // 而「试听不能切歌」那条保护在 `finishAtTrim()` 里 —— 于是
-                    // `hasNext` 为真时**根本走不到**那个保护，试听一放完就跳到下一首。
-                    // 实测就是这么暴露的（`D2M_PREVIEW_DEMO=1`）：
-                    //   试听演示 起播：《安靜》区间=4→7s activeEnd=7s 试听中=true
-                    //   试听演示 收尾：还在《茄子蛋 浪子回頭》上=false   ← 被切走了
-                    // 收尾的三种情形（试听结束 / 有下一首 / 最后一首）现在都只在
-                    // `finishAtTrim()` 一个地方判，**判据只有一处**，不会再分叉。
-                    self.finishAtTrim()
+                    // 有下一首且不是试听：不再在这里抢着换 item —— 下一首已提前入队，
+                    // 交给 AVQueuePlayer 在结尾 / forwardPlaybackEndTime 处自动接上（无缝）。
+                    // 只有试听（不能自动切歌）和最后一首仍由 `finishAtTrim()` 收尾。
+                    if self.previewRange != nil || !self.hasNext {
+                        self.finishAtTrim()
+                    }
                 }
                 // 播放中兜底存档：进程被系统直接杀掉（没走到暂停/进后台）时靠它。
                 // 不必每 0.5 秒都写盘，5 秒的粒度对这个用途足够。
