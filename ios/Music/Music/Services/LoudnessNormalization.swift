@@ -10,6 +10,8 @@ final class LoudnessStore: ObservableObject {
     static let shared = LoudnessStore()
     /// 默认开。关掉后立即恢复原声，不再对当前曲目加增益。
     static let enabledKey = "audio.normalization.enabled"
+    /// 设置里「整体音量」滑杆（dB）。对应 ReplayGain 的 preamp：在均衡之上统一加减。
+    static let preampKey = "audio.normalization.preampDB"
 
     private(set) var records: [String: LoudnessMeasurement] = [:]
     private let fileManager = FileManager.default
@@ -29,6 +31,14 @@ final class LoudnessStore: ObservableObject {
         set { UserDefaults.standard.set(newValue, forKey: Self.enabledKey) }
     }
 
+    var preampDB: Float {
+        get {
+            let stored = UserDefaults.standard.object(forKey: Self.preampKey) as? Double
+            return Float(stored ?? Double(LoudnessTarget.defaultPreampDB))
+        }
+        set { UserDefaults.standard.set(Double(newValue), forKey: Self.preampKey) }
+    }
+
     func measurement(for id: String, fileSize: Int? = nil) -> LoudnessMeasurement? {
         guard let record = records[id] else { return nil }
         // 文件被替换过就作废旧测量，避免拿上一版的结果去压新文件。
@@ -40,7 +50,7 @@ final class LoudnessStore: ObservableObject {
         guard isEnabled else { return nil }
         let size = fileSize(at: fileURL)
         guard let measurement = measurement(for: item.id, fileSize: size) else { return nil }
-        return LoudnessGain.gainDB(for: measurement)
+        return LoudnessGain.gainDB(for: measurement, preampDB: preampDB)
     }
 
     func analyzeIfNeeded(id: String, url: URL) async {
@@ -53,7 +63,7 @@ final class LoudnessStore: ObservableObject {
             let measurement = try await LoudnessAnalyzer.measure(url: url, fileSize: size)
             records[id] = measurement
             persist()
-            let gain = LoudnessGain.gainDB(for: measurement)
+            let gain = LoudnessGain.gainDB(for: measurement, preampDB: preampDB)
             MusicDebug.log(String(
                 format: "响度：%@ %.1f LUFS，峰值 %.1f dBTP，增益 %+.1f dB",
                 String(id.prefix(8)), measurement.integratedLUFS,
@@ -199,12 +209,12 @@ private final class NormalizationTapContext {
             if isInterleaved {
                 guard buffers.count > 0, let raw = buffers[0].mData else { return }
                 let p = raw.assumingMemoryBound(to: Float.self)
-                for i in 0..<(frames * channels) { p[i] = clamp(p[i] * gain) }
+                for i in 0..<(frames * channels) { p[i] = limit(p[i] * gain) }
             } else {
                 for channel in 0..<min(channels, buffers.count) {
                     guard let raw = buffers[channel].mData else { continue }
                     let p = raw.assumingMemoryBound(to: Float.self)
-                    for i in 0..<frames { p[i] = clamp(p[i] * gain) }
+                    for i in 0..<frames { p[i] = limit(p[i] * gain) }
                 }
             }
         } else if bytesPerSample == 2 {
@@ -223,11 +233,19 @@ private final class NormalizationTapContext {
     }
 
     private func scale(_ sample: Int16) -> Int16 {
-        let value = clamp(Float(sample) / 32_768 * gain)
+        let value = limit(Float(sample) / 32_768 * gain)
         return Int16((value * 32_767).rounded())
     }
 
-    private func clamp(_ value: Float) -> Float {
-        min(1, max(-1, value))
+    /// preamp 允许把峰值推过满幅一点；这里用软拐点限幅兜住，避免硬削波。
+    /// 音效开启时则走 `EffectProcessor` 自带的 soft clip，两边策略一致。
+    private func limit(_ value: Float) -> Float {
+        let knee: Float = 0.90
+        let ceiling: Float = 0.98
+        let magnitude = abs(value)
+        guard magnitude > knee else { return value }
+        let range = ceiling - knee
+        let limited = knee + range * tanhf((magnitude - knee) / range)
+        return value < 0 ? -limited : limited
     }
 }

@@ -16,40 +16,45 @@ struct LoudnessMeasurement: Codable, Equatable, Sendable {
 }
 
 enum LoudnessTarget {
-    /// 均衡目标响度。流媒体常用 -14，这里略高一点，响歌少压一些。
-    /// 2026-12-24 实测「还是小一点点」后再上调到 -10（前一版 -11）。
+    /// 均衡目标响度：轻歌向它提升，高于它的响歌不再衰减。
+    /// 2026-12-24 多次实测后定为 -10，剩余差异交给用户 preamp 调。
     static let integratedLUFS: Float = -10
-    /// 提升后允许的最高真峰值。
-    static let ceilingDBTP: Float = -1
-    /// 提升上限，防止把静音/坏文件拉爆。
+    /// 峰值保护用实际采样峰值，不再用「采样峰值 + 2dB」估算真峰值再叠 -1dBTP 上限；
+    /// 那套双重保守会让曲库里 70/81 首经典歌完全没有提升空间。
+    static let sampleCeilingDBFS: Float = 0
+    /// 基础提升上限，防止把静音/坏文件拉爆。
     static let maximumBoostDB: Float = 12
-    /// 高于目标的曲目按差额的比例衰减（0.2 = 只压 20%），避免响歌被压过头。
-    static let cutScale: Float = 0.2
-    /// 衰减上限，防止异常测量把歌压没。
+    /// 用户「整体音量」preamp 的范围与默认值（对应设置里的滑杆）。
+    /// GitHub 上 ReplayGain 实现（yuzic-engine / mpv / foobar2000）都把它做成可调项。
+    static let preampMinDB: Float = -6
+    static let preampMaxDB: Float = 6
+    static let defaultPreampDB: Float = 1.5
+    /// 基础提升叠完 preamp 后的总上限（12 + 6）。
+    static let maximumTotalBoostDB: Float = 18
+    /// 负向 preamp 的最低值，防止异常测量/手改 plist 把歌压没。
     static let maximumCutDB: Float = -6
     /// 采样峰值到真峰值的保守余量。实测这批文件真峰值普遍比采样峰值高 1~2dB。
+    /// 只用于记录 `estimatedTruePeakDBFS`，不再参与增益计算。
     static let truePeakMarginDB: Float = 2
 }
 
 enum LoudnessGain {
-    /// 把这一首拉到目标响度所需的 dB 增益。
-    /// 低于目标：按目标提升（受提升上限约束）；高于目标：只压差额的一部分（受衰减上限约束）。
-    /// 最后再按真峰值上限让路：提升不能让 projected TP 超过 ceiling。
-    static func gainDB(for measurement: LoudnessMeasurement) -> Float {
+    /// 把这一首拉到目标响度所需的 dB 增益，再叠加用户可调的整体 preamp。
+    ///
+    /// - 低于目标：向目标提升，但先受实际采样峰值约束（0 dBFS 以内）
+    /// - 高于目标：**不再衰减**，保持原声（"响歌少压"的终点就是不压）
+    /// - `preampDB`：用户滑杆的整体偏移；允许小幅越过峰值，越界交给 soft limiter 兜底
+    static func gainDB(for measurement: LoudnessMeasurement, preampDB: Float = 0) -> Float {
+        var gain: Float = 0
         let raw = LoudnessTarget.integratedLUFS - measurement.integratedLUFS
-        var gain: Float
-        if raw >= 0 {
+        if raw > 0 {
             gain = min(raw, LoudnessTarget.maximumBoostDB)
-        } else {
-            gain = max(raw * LoudnessTarget.cutScale, LoudnessTarget.maximumCutDB)
+            let headroom = LoudnessTarget.sampleCeilingDBFS - measurement.samplePeakDBFS
+            gain = min(gain, max(0, headroom))
         }
-
-        // 只有提升方向需要真峰值让路；衰减本身是在降电平，不二次叠加。
-        if gain > 0 {
-            let peakHeadroom = LoudnessTarget.ceilingDBTP - measurement.estimatedTruePeakDBFS
-            gain = min(gain, max(0, peakHeadroom))
-        }
-        return gain
+        let preamp = min(max(preampDB, LoudnessTarget.preampMinDB), LoudnessTarget.preampMaxDB)
+        let total = gain + preamp
+        return min(max(total, LoudnessTarget.maximumCutDB), LoudnessTarget.maximumTotalBoostDB)
     }
 
     static func linearGain(forDB db: Float) -> Float {

@@ -23,6 +23,7 @@ struct SettingsView: View {
     @State private var verify = VerifyState.idle
     @State private var confirmsClear = false
     @AppStorage(LoudnessStore.enabledKey) private var loudnessNormalization = true
+    @AppStorage(LoudnessStore.preampKey) private var preampDB = 1.5
 
     private enum VerifyState: Equatable {
         case idle
@@ -271,13 +272,34 @@ struct SettingsView: View {
                 .onChange(of: loudnessNormalization) { _ in
                     player.refreshLoudness()
                 }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("整体音量")
+                    Spacer()
+                    Text(String(format: "%+.1f dB", preampDB))
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Slider(
+                    value: $preampDB,
+                    in: Double(LoudnessTarget.preampMinDB)...Double(LoudnessTarget.preampMaxDB),
+                    step: 0.5
+                )
+                .onChange(of: preampDB) { _ in
+                    player.refreshLoudness()
+                }
+            }
+            .disabled(!loudnessNormalization)
+            .opacity(loudnessNormalization ? 1 : 0.45)
         } header: {
             Text("音量")
         } footer: {
             Text("""
-            按每首歌实测的整曲响度（EBU R128）向 -10 LUFS 靠拢：响的歌轻压一点，轻的歌在峰值允许范围内提升，避免老歌、串烧和单曲之间差十几个 dB。
+            按每首歌实测的整曲响度（EBU R128）向 -10 LUFS 靠拢：轻的歌在采样峰值允许范围内提升，响的歌保持原声不再压低。
 
-            只调整这一首的整体增益，不压缩动态；已下载的老歌会在后台补测。
+            「整体音量」是在均衡结果上统一加减：觉得比其他播放器小就往右拉，反之往左拉；超出峰值的部分由软限幅兜住。
+
+            只做整首固定增益，不做实时 AGC；已下载的老歌会在后台补测。
             """)
         }
     }
