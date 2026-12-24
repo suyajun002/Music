@@ -17,13 +17,14 @@ struct LoudnessMeasurement: Codable, Equatable, Sendable {
 
 enum LoudnessTarget {
     /// 均衡目标响度。流媒体常用 -14，这里略高一点，响歌少压一些。
-    static let integratedLUFS: Float = -12
+    /// 2026-12-24 实测「还是小一点点」后再上调到 -11（前一版 -12）。
+    static let integratedLUFS: Float = -11
     /// 提升后允许的最高真峰值。
     static let ceilingDBTP: Float = -1
     /// 提升上限，防止把静音/坏文件拉爆。
     static let maximumBoostDB: Float = 12
-    /// 高于目标的曲目按差额的比例衰减（0.5 = 只压一半），避免响歌被压过头。
-    static let cutScale: Float = 0.5
+    /// 高于目标的曲目按差额的比例衰减（0.4 = 只压 40%），避免响歌被压过头。
+    static let cutScale: Float = 0.4
     /// 衰减上限，防止异常测量把歌压没。
     static let maximumCutDB: Float = -6
     /// 采样峰值到真峰值的保守余量。实测这批文件真峰值普遍比采样峰值高 1~2dB。
