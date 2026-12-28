@@ -68,7 +68,7 @@ final class LyricsStore: ObservableObject {
             return
         }
         state = .loading
-        // 下载时已经备好的歌词直接从本地读；老条目/上次失败的才走网络。
+        // 先展示已有歌词，逐字版本在后台匹配。
         let result = await LyricsSync.lyrics(id: id, title: title, duration: duration)
         guard current == generation else { return }
         if let result {
@@ -78,6 +78,24 @@ final class LyricsStore: ObservableObject {
             }
         }
         state = result.map { .ready($0.forPlayback()) } ?? .unavailable
+        guard let cached = result, !cached.hasWords, duration > 0, !Task.isCancelled else { return }
+        let key = "lyrics.words.checked.v1." + id
+        let defaults = UserDefaults.standard
+        if let date = defaults.object(forKey: key) as? Date,
+           Date().timeIntervalSince(date) < 7 * 86400 { return }
+        let identity = LyricsProvider.identify(title)
+        let artist = item.displayArtist ?? identity.artist
+        let better: Lyrics?
+        do {
+            better = try await LyricsProvider.upgrade(cached, title: identity.track, artist: artist, duration: duration)
+        } catch { return }
+        guard current == generation, !Task.isCancelled else { return }
+        defaults.set(Date(), forKey: key)
+        guard let better, LyricsSync.load(id: id, duration: duration) == cached,
+              LyricsSync.imported(id: id) == nil, LyricsSync.sidecar(item) == nil else { return }
+        LyricsSync.save(better, id: id, artist: artist, track: identity.track, duration: duration)
+        delay = Self.autoDelay(better, audioDuration: duration)
+        state = .ready(better.forPlayback())
     }
 
     /// MV 版和录音室版差的那段，基本都是加在前面的前奏/对白。

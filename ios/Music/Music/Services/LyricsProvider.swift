@@ -12,13 +12,21 @@ enum LyricsProvider {
     /// 换过选词规则就要 +1：缓存按歌名存，不带上版本会把「旧规则挑错的歌词」一直读回来。
     private static let cacheVersion = "v4"
 
-    private struct Row: Decodable {
+    struct Row: Decodable {
         let trackName: String
         let artistName: String
         let duration: Double?
         let instrumental: Bool
         let plainLyrics: String?
         let syncedLyrics: String?
+        let lyricsfile: String?
+
+        func timed(_ seconds: Double) -> Lyrics? {
+            if let lyricsfile, lyricsfile.contains("words:"),
+               let result = WordLyricsFile.parse(lyricsfile, duration: seconds) { return result }
+            guard let body = syncedLyrics, body.contains("<"), body.utf8.count <= 1_048_576 else { return nil }
+            return Lyrics.parse(synced: body, plain: nil, sourceDuration: seconds)
+        }
     }
 
     /// 找歌词。失败/没找到都返回 nil —— 调用方只关心「有没有得显示」。
@@ -41,11 +49,136 @@ enum LyricsProvider {
             // 这里不平移：同一份 LRC 可能被多首歌复用；平移放在播放页按本曲音频时长算。
             MusicDebug.log("歌词：选中 \(best.trackName) 时长 \(best.duration.map { String(format: "%.0f", $0) } ?? "?")s / 本曲 \(String(format: "%.0f", duration))s")
             guard let lyrics = Lyrics.parse(synced: best.syncedLyrics, plain: best.plainLyrics,
-                                       sourceDuration: best.duration) else { continue }
-            writeCache(lyrics, for: query)
-            return lyrics
+                                            sourceDuration: best.duration) ?? best.timed(best.duration ?? duration)
+            else { continue }
+            let selected = preferredWords(rows, matching: lyrics, duration: duration,
+                                          title: best.trackName, artist: best.artistName) ?? lyrics
+            writeCache(selected, for: query)
+            return selected
         }
         return await plainFallback(query)
+    }
+
+    // 复用同一次搜索结果。不能为了逐字效果换成同名翻唱、现场版或不完整的片段。
+    static func preferredWords(_ rows: [Row], matching base: Lyrics, duration: Double,
+                               title: String, artist: String?) -> Lyrics? {
+        guard !base.hasWords, duration > 0, !normalized(title).isEmpty else { return nil }
+        let expected = base.sourceDuration ?? duration
+        let reference = key(base.lines.map(\.text).joined())
+        guard !reference.isEmpty else { return nil }
+        var result: Lyrics?
+        var bestGap = Double.infinity
+        for row in rows {
+            guard !row.instrumental, matches(row.trackName, row.artistName, title, artist),
+                  let seconds = row.duration, seconds > 0,
+                  abs(seconds - expected) <= 2, abs(seconds - expected) < bestGap,
+                  let parsed = row.timed(seconds),
+                  parsed.lines.contains(where: { ($0.words?.count ?? 0) > 1 }),
+                  parsed.lines.allSatisfy({ $0.time + ($0.words?.last?.end ?? 0) <= seconds + 1 })
+            else { continue }
+            if key(parsed.lines.map(\.text).joined()) == reference {
+                result = parsed
+            } else if let merged = mergeCues(parsed, into: base) {
+                result = merged
+            } else {
+                continue
+            }
+            bestGap = abs(seconds - expected)
+        }
+        return result
+    }
+
+    // 署名和翻译可能不同。按时间顺序匹配，防止重复副歌借用另一段的时间。
+    private static func mergeCues(_ source: Lyrics, into base: Lyrics) -> Lyrics? {
+        guard base.isSynced else { return nil }
+        var lines = base.lines
+        var cursor = 0, matched = 0, count = 0
+        for (index, line) in base.lines.enumerated() {
+            let text = key(line.text)
+            guard !text.isEmpty else { continue }
+            count += 1
+            while cursor < source.lines.count && source.lines[cursor].time < line.time - 1.5 {
+                cursor += 1
+            }
+            var candidate = cursor
+            while candidate < source.lines.count {
+                let other = source.lines[candidate]
+                if other.time > line.time + 1.5 { break }
+                candidate += 1
+                guard let words = other.words, let last = words.last, key(other.text) == text,
+                      index == 0 || other.time > lines[index - 1].time,
+                      index + 1 == lines.count || other.time + last.end <= lines[index + 1].time
+                else { continue }
+                lines[index] = LyricLine(id: line.id, time: other.time, text: other.text, words: words)
+                cursor = candidate
+                matched += 1
+                break
+            }
+        }
+        guard matched >= 3, matched * 10 >= count * 7 else { return nil }
+        return Lyrics(lines: lines, isSynced: true, sourceDuration: base.sourceDuration)
+    }
+
+    private static func key(_ text: String) -> String {
+        let clean = normalized(text)
+        return clean.applyingTransform(StringTransform("Traditional-Simplified"), reverse: false) ?? clean
+    }
+
+    // 旧条目可能把歌手和歌名存反。仅在两项都匹配时允许颠倒。
+    static func matches(_ track: String, _ singer: String, _ title: String, _ artist: String?) -> Bool {
+        let a = key(track), b = key(singer), x = key(title), y = key(artist ?? "")
+        return (!a.isEmpty && a == x && (y.isEmpty || b == y)) ||
+               (!y.isEmpty && a == y && b == x)
+    }
+
+    private struct Summary: Decodable {
+        let id: Int
+        let trackName: String?
+        let artistName: String?
+        let duration: Double?
+        let hasWordSync: Bool?
+        let instrumental: Bool?
+    }
+
+    private static func request<T: Decodable>(_ url: URL) async throws -> T {
+        var request = URLRequest(url: url, timeoutInterval: 8)
+        request.setValue("MusicApp/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 2_097_152 else {
+            throw URLError(.badServerResponse)
+        }
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    // 先查元数据，只有标明逐字且版本一致的候选才读正文。网络失败不记作未命中。
+    static func upgrade(_ base: Lyrics, title: String, artist: String?, duration: Double) async throws -> Lyrics? {
+        let expected = base.sourceDuration ?? duration
+        var query = URLComponents(string: "https://lrclib.net/api/v2/search")!
+        let names = [title, artist].compactMap { $0 }
+        for name in names {
+            try Task.checkCancellation()
+            query.queryItems = [URLQueryItem(name: "q", value: name)]
+            guard let url = query.url else { return nil }
+            let rows: [Summary] = try await request(url)
+            let candidates = rows.filter { row in
+                guard row.hasWordSync == true, row.instrumental != true, let seconds = row.duration,
+                      abs(seconds - expected) <= 2, let track = row.trackName else { return false }
+                return matches(track, row.artistName ?? "", title, artist)
+            }
+            let nearest = candidates.min {
+                abs(($0.duration ?? 0) - expected) < abs(($1.duration ?? 0) - expected)
+            }
+            if let best = nearest,
+               let detail = URL(string: "https://lrclib.net/api/get/\(best.id)") {
+                try Task.checkCancellation()
+                let row: Row = try await request(detail)
+                return preferredWords([row], matching: base, duration: duration, title: title, artist: artist)
+            }
+            if rows.contains(where: { matches($0.trackName ?? "", $0.artistName ?? "", title, artist) }) {
+                break
+            }
+        }
+        return nil
     }
 
     /// 从标题里识别「歌手 + 歌名」。
@@ -320,7 +453,7 @@ enum LyricsProvider {
     /// 所以再加一档「原曲标题里是否出现这条候选的歌手名」——标题里本来就带着歌手，
     /// 只是从「歌手 - 歌名」这种格式里不一定切得出来。
     private static func pick(_ rows: [Row], duration: Double, rawTitle: String) -> Row? {
-        let candidates = rows.filter { !$0.instrumental && $0.syncedLyrics?.isEmpty == false }
+        let candidates = rows.filter { !$0.instrumental && ($0.syncedLyrics?.isEmpty == false || $0.lyricsfile?.contains("words:") == true) }
         let pool = candidates.isEmpty ? rows.filter { !$0.instrumental && $0.plainLyrics?.isEmpty == false } : candidates
         guard !pool.isEmpty else { return nil }
 

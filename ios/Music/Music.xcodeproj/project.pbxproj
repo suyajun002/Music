@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D30000000000000000000001 = {isa = PBXBuildFile; productRef = D30000000000000000000002; };
 		B200000000000000000000E /* MusicLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2000000000000000000001 /* MusicLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -38,6 +39,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D30000000000000000000001,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -93,6 +95,7 @@
 			);
 			name = Music;
 			packageProductDependencies = (
+				D30000000000000000000002,
 			);
 			productName = Music;
 			productReference = A1000000000000000000001 /* Music.app */;
@@ -123,6 +126,22 @@
 		};
 /* End PBXNativeTarget section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		D30000000000000000000003 = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jpsim/Yams.git";
+			requirement = {kind = exactVersion; version = 6.4.1; };
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D30000000000000000000002 = {
+			isa = XCSwiftPackageProductDependency;
+			package = D30000000000000000000003;
+			productName = Yams;
+		};
+/* End XCSwiftPackageProductDependency section */
+
 /* Begin PBXProject section */
 		A100000000000000000000A /* Project object */ = {
 			isa = PBXProject;
@@ -150,6 +169,7 @@
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000000000000000000005 /* Products */;
+			packageReferences = (D30000000000000000000003,);
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
