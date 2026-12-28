@@ -86,7 +86,7 @@ enum LyricsSync {
     /// 已经同步且版本差 ≤8s 的直接跳过，不重复联网。
     /// 24 小时内只跑一次；如果这一轮大半都失败（LRCLIB 503 之类），不记账，下次启动再试。
     static func repairAll(items: [MediaItem]) async {
-        let key = "lyrics.repair.lastRun.v8"
+        let key = "lyrics.repair.lastRun.v9"
         let defaults = UserDefaults.standard
         let lastRun = defaults.object(forKey: key) as? Date
         if let lastRun, Date().timeIntervalSince(lastRun) < 24 * 3600 { return }
@@ -98,7 +98,7 @@ enum LyricsSync {
         var failed = 0
         for item in items {
             // 番剧条目默认不抓歌词（对话音频，不该去 LRCLIB 搜同名歌曲）。
-            if item.isBilibili { continue }
+            if item.isBilibili || imported(id: item.id) != nil || WordLyrics.cached(item) != nil { continue }
             let audio = item.durationSec ?? 0
             if let local = load(id: item.id, duration: audio), local.isSynced,
                local.sourceDuration != nil {
@@ -133,8 +133,14 @@ enum LyricsSync {
 
     /// 下载入库后调用：不阻塞「已保存」，在后台把歌词备好。
     static func prepare(for item: MediaItem) async {
-        guard load(id: item.id, duration: item.durationSec ?? 0) == nil else { return }
-        guard await lyrics(id: item.id, title: item.title, duration: item.durationSec ?? 0) != nil else {
+        guard imported(id: item.id) == nil else { return }
+        if load(id: item.id, duration: item.durationSec ?? 0) != nil {
+            _ = await WordLyrics.shared.find(item)
+            return
+        }
+        let regular = await lyrics(id: item.id, title: item.title, duration: item.durationSec ?? 0)
+        let words = await WordLyrics.shared.find(item)
+        guard regular != nil || words != nil else {
             MusicDebug.log("歌词：入库时没找到《\(item.title)》，播放时会再试一次")
             return
         }
@@ -167,6 +173,10 @@ enum LyricsSync {
 
 // 手动导入的歌词独立存放，后台自动修复不会覆盖它。
 extension LyricsSync {
+    static func wordURL(_ id: String) -> URL? {
+        fileURL(for: id)?.appendingPathExtension("words")
+    }
+
     static func imported(id: String) -> Lyrics? {
         guard let file = fileURL(for: id)?.appendingPathExtension("imported"),
               let data = try? Data(contentsOf: file) else { return nil }

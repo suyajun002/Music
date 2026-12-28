@@ -8,6 +8,8 @@ struct RootView: View {
     @ObservedObject private var bilibiliAuth = BilibiliAuthStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
+    @AppStorage(WordLyrics.enabledKey) private var autoWords = false
+
     /// 设置面板挂在根上：资料库齿轮和确认框里的「去设置」都开同一个。
     @State private var showsSettings = false
     /// 仅用于命令行截图：直接打开「设置 → 转视频」。
@@ -32,6 +34,13 @@ struct RootView: View {
                 .environmentObject(player)
         }
         .overlay { clipboardConfirm }
+        .task(id: autoWords) {
+            let items = service.library.items
+            if let playing = items.first(where: { $0.id == player.currentID }) {
+                await player.lyrics.upgrade(playing)
+            }
+            await WordLyrics.shared.backfill(items)
+        }
         .task {
             // 统一修复已有歌曲的歌词：缺的补、纯文本升级、旧时间轴重取。
             await LyricsSync.repairAll(items: service.library.items)

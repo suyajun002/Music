@@ -42,12 +42,15 @@ final class LyricsStore: ObservableObject {
         state = .ready(value)
     }
 
-    func load(id: String?, title: String, duration: Double, allowsRemoteFetch: Bool = true) async {
+    func load(_ item: MediaItem) async {
+        let id = item.id
+        let title = item.displayTitle
+        let duration = item.durationSec ?? 0
         generation += 1
         let current = generation
         delay = 0
 
-        if let id, let custom = LyricsSync.imported(id: id) {
+        if let custom = LyricsSync.imported(id: id) {
             state = .ready(custom)
             return
         }
@@ -55,13 +58,18 @@ final class LyricsStore: ObservableObject {
             state = .idle
             return
         }
-        if !allowsRemoteFetch {
-            if let id, let local = LyricsSync.load(id: id, duration: duration) {
+        if item.isBilibili {
+            if let local = LyricsSync.load(id: id, duration: duration) {
                 delay = Self.autoDelay(local, audioDuration: duration)
                 state = .ready(local)
             } else {
                 state = .unavailable
             }
+            return
+        }
+        if let cached = WordLyrics.cached(item) {
+            delay = Self.autoDelay(cached, audioDuration: duration)
+            state = .ready(cached)
             return
         }
         state = .loading
@@ -75,6 +83,15 @@ final class LyricsStore: ObservableObject {
             }
         }
         state = result.map(State.ready) ?? .unavailable
+        await upgrade(item)
+    }
+
+    func upgrade(_ item: MediaItem) async {
+        let current = generation
+        guard let words = await WordLyrics.shared.find(item), generation == current,
+              LyricsSync.imported(id: item.id) == nil else { return }
+        delay = Self.autoDelay(words, audioDuration: item.durationSec ?? 0)
+        state = .ready(words)
     }
 
     /// MV 版和录音室版差的那段，基本都是加在前面的前奏/对白。

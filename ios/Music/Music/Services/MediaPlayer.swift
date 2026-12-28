@@ -587,12 +587,8 @@ final class MediaPlayer: ObservableObject {
         elapsed = 0
         duration = item.durationSec ?? 0
         Task {
-            await lyrics.load(
-                id: item.id,
-                title: item.displayTitle,
-                duration: item.durationSec ?? 0,
-                allowsRemoteFetch: !item.isBilibili
-            )
+            guard currentID == item.id else { return }
+            await lyrics.load(item)
         }
         artwork = artworkLoader(item).flatMap { UIImage(contentsOfFile: $0.path) }
         currentKind = item.kind
@@ -905,12 +901,8 @@ private func finishAtTrim() {
         elapsed = 0
         duration = item.durationSec ?? 0
         Task {
-            await lyrics.load(
-                id: item.id,
-                title: item.displayTitle,
-                duration: item.durationSec ?? 0,
-                allowsRemoteFetch: !item.isBilibili
-            )
+            guard currentID == item.id else { return }
+            await lyrics.load(item)
         }
         artwork = artworkLoader(item).flatMap { UIImage(contentsOfFile: $0.path) }
         currentKind = item.kind

@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State private var draft = ""
     @State private var verify = VerifyState.idle
     @State private var confirmsClear = false
+    @AppStorage(WordLyrics.enabledKey) private var autoWords = false
     @AppStorage(LoudnessStore.enabledKey) private var loudnessNormalization = true
     @AppStorage(LoudnessStore.preampKey) private var preampDB = 1.5
 
@@ -41,6 +42,11 @@ struct SettingsView: View {
                 bilibiliSection
                 youtubeSection
                 audioEffectSection
+                Section {
+                    Toggle("自动匹配逐字歌词", isOn: $autoWords)
+                } footer: {
+                    Text("在手机上匹配歌名和歌手，再从 GitHub 下载 AMLL 歌词。文件请求可能透露曲目。未匹配时保留原歌词。")
+                }
                 loudnessSection
                 downloadSection
                 librarySection
