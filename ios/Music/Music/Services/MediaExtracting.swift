@@ -25,11 +25,27 @@ struct ExtractedMedia {
     /// 取流时顺带拿到的封面（目前只有 YouTube actor 会给缩略图）。
     /// 抖音没有这一项，入库时仍按视频首帧抽。
     let artworkData: Data?
+    /// 展示用的歌手/番剧名。为空时由 `MediaLibrary` 从标题里识别。
+    let artist: String?
+    /// 展示用的歌名/集标题。为空时由 `MediaLibrary` 从标题里识别。
+    let trackTitle: String?
+    /// 是否跳过自动歌词匹配（B站番剧是对话音频，不该去 LRCLIB 搜同名歌曲）。
+    let skipLyrics: Bool
 
-    init(videoID: String, title: String?, artworkData: Data? = nil) {
+    init(
+        videoID: String,
+        title: String?,
+        artworkData: Data? = nil,
+        artist: String? = nil,
+        trackTitle: String? = nil,
+        skipLyrics: Bool = false
+    ) {
         self.videoID = videoID
         self.title = title
         self.artworkData = artworkData
+        self.artist = artist
+        self.trackTitle = trackTitle
+        self.skipLyrics = skipLyrics
     }
 }
 

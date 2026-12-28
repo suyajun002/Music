@@ -11,7 +11,9 @@ struct SettingsView: View {
     @EnvironmentObject private var player: MediaPlayer
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var keyStore = ApifyKeyStore.shared
+    @ObservedObject private var bilibiliAuth = BilibiliAuthStore.shared
     @State private var path: [SettingsRoute]
+    @State private var showsBilibiliLogin = false
 
     init(initialRoute: SettingsRoute? = nil) {
         _path = State(initialValue: initialRoute.map { [$0] } ?? [])
@@ -36,6 +38,7 @@ struct SettingsView: View {
         NavigationStack(path: $path) {
             Form {
                 convertSection
+                bilibiliSection
                 youtubeSection
                 audioEffectSection
                 loudnessSection
@@ -43,6 +46,9 @@ struct SettingsView: View {
                 librarySection
             }
             .listeningSurface()
+            .sheet(isPresented: $showsBilibiliLogin) {
+                BilibiliLoginView()
+            }
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -67,6 +73,45 @@ struct SettingsView: View {
                 Label("转视频", systemImage: "plus.rectangle.on.rectangle")
             }
         }
+    }
+
+    // MARK: - B站番剧
+
+    private var bilibiliSection: some View {
+        Section {
+            if let account = bilibiliAuth.account {
+                LabeledContent("账号", value: account.uname)
+                LabeledContent("会员", value: account.vipText)
+                Button("退出登录", role: .destructive) {
+                    bilibiliAuth.clear()
+                }
+            } else {
+                Button {
+                    showsBilibiliLogin = true
+                } label: {
+                    Label("登录 B 站", systemImage: "person.crop.circle.badge.plus")
+                }
+                if let error = bilibiliAuth.lastError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+
+            if bilibiliAuth.isChecking {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("正在检查登录状态…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("B站番剧")
+        } footer: {
+            Text("登录后可以下载当前账号能看的番剧音频，优先选最高音质。登录态只存在这台手机的钥匙串里，不进备份。")
+        }
+        .task { await bilibiliAuth.refreshAccount() }
     }
 
     // MARK: - YouTube

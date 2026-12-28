@@ -62,7 +62,10 @@ final class MediaLibrary: ObservableObject {
         title: String?,
         fileName: String,
         sourceURL: String?,
-        artworkData: Data? = nil
+        artworkData: Data? = nil,
+        artist: String? = nil,
+        trackTitle: String? = nil,
+        skipLyrics: Bool = false
     ) async {
         if contains(videoID: videoID) { return }
         let url = directory.appendingPathComponent(fileName)
@@ -91,6 +94,8 @@ final class MediaLibrary: ObservableObject {
         let resolved = await Self.resolvedTitle(explicit: title, fileName: fileName, url: url)
         // 入库时就识别歌手/歌名：下载环节已经知道真实时长，正好用它挑同版本的歌词。
         let identity = LyricsProvider.identify(resolved)
+        let finalArtist = artist ?? identity.artist
+        let finalTrack = trackTitle ?? identity.track
         let item = MediaItem(
             id: videoID,
             title: resolved,
@@ -100,15 +105,18 @@ final class MediaLibrary: ObservableObject {
             durationSec: await Self.duration(of: url),
             savedAt: Date(),
             sourceURL: sourceURL,
-            artist: identity.artist,
-            trackTitle: identity.track
+            artist: finalArtist,
+            trackTitle: finalTrack
         )
         items.insert(item, at: 0)
         // 又下回来了：这条链接的「下过又删了」记录就没用了，留着反而会让下次贴它被多挡一次
         forgetDeletedLinks(matching: sourceURL)
         persist()
         // 不 await：歌词抓取失败不能把「已保存到手机」拖成失败。
-        Task { await LyricsSync.prepare(for: item) }
+        // 番剧是对话音频，不去 LRCLIB 搜同名歌曲，避免错配歌词。
+        if !skipLyrics {
+            Task { await LyricsSync.prepare(for: item) }
+        }
     }
 
     /// 启动时按当前规则重算一遍歌手/歌名（纯本地，不联网）。
@@ -117,6 +125,8 @@ final class MediaLibrary: ObservableObject {
     private func backfillIdentity() {
         var changed = false
         for index in items.indices {
+            // 番剧条目的歌手/歌名由取流时显式写入（番剧名 + 集标题），不能按普通歌曲标题重算。
+            if items[index].isBilibili { continue }
             let identity = LyricsProvider.identify(items[index].title)
             let track = identity.track
             let artist = identity.artist.flatMap {

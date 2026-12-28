@@ -97,6 +97,8 @@ enum LyricsSync {
         var fixed = 0
         var failed = 0
         for item in items {
+            // 番剧条目默认不抓歌词（对话音频，不该去 LRCLIB 搜同名歌曲）。
+            if item.isBilibili { continue }
             let audio = item.durationSec ?? 0
             if let local = load(id: item.id, duration: audio), local.isSynced,
                local.sourceDuration != nil {

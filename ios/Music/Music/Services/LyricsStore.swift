@@ -36,13 +36,22 @@ final class LyricsStore: ObservableObject {
         return text.isEmpty ? nil : text
     }
 
-    func load(id: String?, title: String, duration: Double) async {
+    func load(id: String?, title: String, duration: Double, allowsRemoteFetch: Bool = true) async {
         generation += 1
         let current = generation
         delay = 0
 
         guard !title.isEmpty else {
             state = .idle
+            return
+        }
+        if !allowsRemoteFetch {
+            if let id, let local = LyricsSync.load(id: id, duration: duration) {
+                delay = Self.autoDelay(local, audioDuration: duration)
+                state = .ready(local)
+            } else {
+                state = .unavailable
+            }
             return
         }
         state = .loading

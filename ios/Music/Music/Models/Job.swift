@@ -33,7 +33,11 @@ struct Job: Identifiable, Equatable, Codable {
 
     var displayTitle: String {
         if let title, !title.isEmpty { return title }
-        return source == .youtube ? "YouTube 音频" : "抖音视频"
+        switch source {
+        case .youtube: return "YouTube 音频"
+        case .douyin: return "抖音视频"
+        case .bilibili: return "B站音频"
+        }
     }
 
     var sizeText: String {

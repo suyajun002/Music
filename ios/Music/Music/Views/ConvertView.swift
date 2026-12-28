@@ -84,6 +84,18 @@ struct ConvertView: View {
         // 点空白/滚动就收起键盘，不该把人一直困在键盘页
         .scrollDismissesKeyboard(.immediately)
         .task(id: input) { await submitPasted() }
+        .sheet(item: seasonPickerBinding) { season in
+            EpisodePickerView(season: season)
+                .environmentObject(service)
+        }
+    }
+
+    /// 选集面板。设置页开着的时候由 ConvertView 自己弹，避免和根视图的 sheet 抢。
+    private var seasonPickerBinding: Binding<BangumiSeason?> {
+        Binding(
+            get: { service.pendingSeason },
+            set: { if $0 == nil { service.dismissSeason() } }
+        )
     }
 
     /// 输入条。做成音乐 App 搜索框的样子：灰色圆角、左侧图标、聚焦后直接粘贴。
@@ -160,12 +172,17 @@ struct ConvertView: View {
     }
 
     private func text(for outcome: SubmitOutcome) -> String {
+        if let error = outcome.errorMessage,
+           outcome.queued == 0, outcome.downloaded == 0, outcome.running == 0,
+           outcome.seasonResolved == 0 {
+            return error
+        }
         guard outcome.hasLink else {
             // 认出来是链接、但来源不认识，和「压根没抠出链接」是两回事，分开说
             guard outcome.unsupported > 0 else {
                 return "没识别到链接，请粘贴完整的分享文本或链接"
             }
-            return "\(outcome.unsupported) 条链接不支持，目前只认抖音和 YouTube"
+            return "\(outcome.unsupported) 条链接不支持，目前只认抖音、YouTube 和 B站"
         }
         var parts: [String] = []
         if outcome.queued > 0 { parts.append("已开始下载 \(outcome.queued) 条") }
@@ -173,9 +190,11 @@ struct ConvertView: View {
         // 而用户真正想知道的是「我这次没重复提交吧」。
         if outcome.downloaded > 0 { parts.append("\(outcome.downloaded) 条已在资料库，跳过") }
         if outcome.running > 0 { parts.append("\(outcome.running) 条正在下载，跳过") }
+        if outcome.seasonResolved > 0 { parts.append("已解析 \(outcome.seasonResolved) 个合集，请选择要下载的集") }
         // 这条要说清「没做什么」：不然用户会以为已经在下，等半天等不到
         if !outcome.deleted.isEmpty { parts.append("\(outcome.deleted.count) 条下过又删了，没重下") }
         if outcome.unsupported > 0 { parts.append("\(outcome.unsupported) 条不支持") }
+        if let error = outcome.errorMessage { parts.append(error) }
         return parts.joined(separator: "，")
     }
 

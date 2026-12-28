@@ -5,13 +5,15 @@ import Foundation
 enum MediaSource: String, CaseIterable, Codable {
     case douyin
     case youtube
+    case bilibili
 
-    /// 落到沙盒时用什么扩展名。抖音下的是无水印 MP4；YouTube 那头是 Apify 转好的
-    /// M4A（AAC）。这一条决定了入库后是「有画面」还是「只有封面」（见 `MediaKind`）。
+    /// 落到沙盒时用什么扩展名。抖音下的是无水印 MP4；YouTube 是 Apify 转好的
+    /// M4A（AAC）；B站番剧只取音频流，也落成 M4A。这一条决定了入库后是
+    /// 「有画面」还是「只有封面」（见 `MediaKind`）。
     var fileExtension: String {
         switch self {
         case .douyin: return "mp4"
-        case .youtube: return "m4a"
+        case .youtube, .bilibili: return "m4a"
         }
     }
 
@@ -19,6 +21,7 @@ enum MediaSource: String, CaseIterable, Codable {
         switch self {
         case .douyin: return "抖音"
         case .youtube: return "YouTube"
+        case .bilibili: return "B站"
         }
     }
 
@@ -30,6 +33,7 @@ enum MediaSource: String, CaseIterable, Codable {
     private static let hostSuffixes: [(source: MediaSource, suffix: String)] =
         DouyinConfig().douyinHostSuffixes.map { (MediaSource.douyin, $0) }
         + YouTubeConfig().youtubeHostSuffixes.map { (MediaSource.youtube, $0) }
+        + BilibiliConfig().hostSuffixes.map { (MediaSource.bilibili, $0) }
 
     /// 这条链接归谁管；不认识的域名返回 nil。
     static func of(_ url: URL) -> MediaSource? { ofHost(url.host) }
@@ -55,6 +59,14 @@ enum MediaSource: String, CaseIterable, Codable {
         if self == .youtube, let id = YouTubeExtractor.videoID(of: url) {
             return "youtube:v\(id)"
         }
+        if self == .bilibili {
+            if let ep = BilibiliExtractor.episodeID(of: url) {
+                return "bilibili:ep\(ep)"
+            }
+            if let season = BilibiliExtractor.seasonID(of: url) {
+                return "bilibili:ss\(season)"
+            }
+        }
         return "\(rawValue):\(Self.normalizedURLString(url))"
     }
 
@@ -67,6 +79,16 @@ enum MediaSource: String, CaseIterable, Codable {
         while path.count > 1, path.hasSuffix("/") { path.removeLast() }
         return host + path
     }
+}
+
+extension MediaItem {
+    /// 这条内容是从哪个来源下载的。本地导入的文件没有来源链接，返回 nil。
+    var source: MediaSource? {
+        guard let sourceURL, let url = URL(string: sourceURL) else { return nil }
+        return MediaSource.of(url)
+    }
+
+    var isBilibili: Bool { source == .bilibili }
 }
 
 /// 从一段文本里抠链接。分享文案、剪贴板内容都是「一段话里夹一条链接」，

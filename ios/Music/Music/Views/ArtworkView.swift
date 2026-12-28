@@ -100,6 +100,7 @@ struct JobArtworkView: View {
         switch source {
         case .douyin: return "music.note"
         case .youtube: return "play.fill"
+        case .bilibili: return "headphones"
         }
     }
 
@@ -109,6 +110,8 @@ struct JobArtworkView: View {
             return [Color(red: 0.24, green: 0.17, blue: 0.25), Color(red: 0.06, green: 0.06, blue: 0.08)]
         case .youtube:
             return [Color(red: 0.80, green: 0.14, blue: 0.18), Color(red: 0.34, green: 0.03, blue: 0.06)]
+        case .bilibili:
+            return [Color(red: 0.10, green: 0.55, blue: 0.85), Color(red: 0.03, green: 0.18, blue: 0.35)]
         }
     }
 }

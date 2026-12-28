@@ -15,9 +15,13 @@ struct SubmitOutcome: Equatable {
     /// 下过、后来被删掉的链接。**这次没有重下** —— 重下要花钱，得用户明确点一下。
     /// 单独拎出来，界面才能给一个「重新下载」的按钮，而不是让用户自己琢磨怎么办。
     var deleted: [URL] = []
+    /// 识别并解析出的番剧合集数。合集不会直接入队，而是等用户在选集面板里勾选。
+    var seasonResolved = 0
+    /// B 站链接解析失败时的用户可读原因（未登录、接口异常等）。
+    var errorMessage: String?
 
     /// 文本里是否识别到了链接（全为 0 表示没识别到）。
-    var hasLink: Bool { queued + downloaded + running + deleted.count > 0 }
+    var hasLink: Bool { queued + downloaded + running + deleted.count + seasonResolved > 0 }
 }
 
 /// 一批链接**在提交之前**就能算出来的处境：给确认框提前说明白，
@@ -70,6 +74,11 @@ final class ConversionService: ObservableObject {
     /// 用户确认过剪贴板链接后的结论（转视频页那行提示用）。
     @Published private(set) var clipboardOutcome: SubmitOutcome?
 
+    /// 粘贴的 B 站合集解析结果，非空时界面弹选集面板。
+    @Published private(set) var pendingSeason: BangumiSeason?
+    /// 一次粘贴多个合集时，后面的合集排在这里，等当前选集面板关掉再弹。
+    private var pendingSeasonQueue: [BangumiSeason] = []
+
     /// 并行下载数：用户可调并持久化，改完立刻重新调度。
     @Published var maxConcurrent: Int {
         didSet {
@@ -92,6 +101,7 @@ final class ConversionService: ObservableObject {
     /// 两个来源，两条完全不同的链路：抖音在手机上自己抓，YouTube 把活外包给 Apify。
     private let douyin = DouyinExtractor()
     private let youtube = YouTubeExtractor()
+    private let bilibili = BilibiliExtractor()
     private var gate = ConcurrencyGate()
     private let history = ConversionHistoryStore()
     /// 本次启动已经尝试补过封面的条目，避免同一首在一次会话里反复打网络。
@@ -219,7 +229,7 @@ final class ConversionService: ObservableObject {
     @discardableResult
     func confirm(_ prompt: ClipboardPrompt) async -> SubmitOutcome {
         if clipboardPrompt?.id == prompt.id { clipboardPrompt = nil }
-        let outcome = await enqueue(urls: prompt.urls)
+        let outcome = await submit(urls: prompt.urls)
         MusicDebug.log("确认框点下载：新入队 \(outcome.queued)，已在库 \(outcome.downloaded)，进行中 \(outcome.running)")
         clipboardOutcome = outcome
         return outcome
@@ -296,7 +306,81 @@ final class ConversionService: ObservableObject {
     /// 「粘贴即自动下载」入口：界面把文本原样交进来，识别与去重都在这里判断。
     @discardableResult
     func autoSubmit(from text: String) async -> SubmitOutcome {
-        await enqueue(from: text)
+        await submit(urls: LinkScanner.allURLs(in: text))
+    }
+
+    /// 提交一批链接。B 站合集先解析成剧集列表（等用户选集），单集和其他来源直接入队。
+    private func submit(urls: [URL]) async -> SubmitOutcome {
+        var toEnqueue: [URL] = []
+        var outcome = SubmitOutcome()
+
+        for url in urls {
+            guard let source = MediaSource.of(url) else {
+                outcome.unsupported += 1
+                continue
+            }
+            guard source == .bilibili else {
+                toEnqueue.append(url)
+                continue
+            }
+            guard BilibiliCookieStore.hasCookies else {
+                outcome.errorMessage = BilibiliError.notLoggedIn.errorDescription
+                continue
+            }
+            do {
+                switch try await bilibili.resolveTarget(url: url) {
+                case .season(let season):
+                    presentSeason(season)
+                    outcome.seasonResolved += 1
+                case .episode(let episodeURL):
+                    toEnqueue.append(episodeURL)
+                }
+            } catch {
+                outcome.errorMessage = userFacingMessage(for: error)
+            }
+        }
+
+        if !toEnqueue.isEmpty {
+            let queued = await enqueue(urls: toEnqueue)
+            outcome.queued += queued.queued
+            outcome.downloaded += queued.downloaded
+            outcome.running += queued.running
+            outcome.unsupported += queued.unsupported
+            outcome.deleted.append(contentsOf: queued.deleted)
+            if let message = queued.errorMessage, outcome.errorMessage == nil {
+                outcome.errorMessage = message
+            }
+        }
+        return outcome
+    }
+
+    /// 用户在选集面板里确认后，把选中的集按现有队列逐集入队。
+    @discardableResult
+    func enqueueSeasonEpisodes(_ season: BangumiSeason, episodeIDs: Set<Int>) async -> SubmitOutcome {
+        let urls = season.episodes.filter { episodeIDs.contains($0.id) }.map(\.url)
+        // 用户在选集面板里勾选是明确的重下意图：放行「下过又删了」的集。
+        let outcome = await enqueue(urls: urls, redownloading: true)
+        MusicDebug.log("合集选集：《\(season.title)》选了 \(urls.count) 集，新入队 \(outcome.queued)")
+        return outcome
+    }
+
+    /// 选集面板关掉后，如果还有下一个合集就接着弹。
+    func dismissSeason() {
+        pendingSeason = pendingSeasonQueue.isEmpty ? nil : pendingSeasonQueue.removeFirst()
+    }
+
+    private func presentSeason(_ season: BangumiSeason) {
+        if pendingSeason == nil {
+            pendingSeason = season
+        } else {
+            pendingSeasonQueue.append(season)
+        }
+    }
+
+    /// 选集面板用：这一集现在是什么状态（已在库 / 正在下 / 下过又删了）。
+    func state(forEpisodeID episodeID: Int) -> ExistingState? {
+        let url = BilibiliExtractor.canonicalEpisodeURL(episodeID)
+        return occupiedKeys()[key(of: url)]
     }
 
     /// 解析文本里的链接并入队。支持一次粘多条：每行一条、或一整段里含多个链接都行。
@@ -371,7 +455,7 @@ final class ConversionService: ObservableObject {
         return outcome
     }
 
-    private enum ExistingState { case running, downloaded, deleted }
+    enum ExistingState: Equatable { case running, downloaded, deleted }
 
     /// 当前已经被占用的去重键 → 状态。队列（正在跑的）、资料库（下过的）、
     /// 「下过又删了」的记录，三处都算。
@@ -555,7 +639,10 @@ final class ConversionService: ObservableObject {
                     title: result.title,
                     fileName: fileName,
                     sourceURL: url.absoluteString,
-                    artworkData: result.artworkData
+                    artworkData: result.artworkData,
+                    artist: result.artist,
+                    trackTitle: result.trackTitle,
+                    skipLyrics: result.skipLyrics
                 )
             }
 
@@ -642,6 +729,7 @@ final class ConversionService: ObservableObject {
         switch source {
         case .douyin: return douyin
         case .youtube: return youtube
+        case .bilibili: return bilibili
         }
     }
 

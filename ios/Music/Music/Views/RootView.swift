@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var service: ConversionService
     @EnvironmentObject private var player: MediaPlayer
     @ObservedObject private var apifyKeys = ApifyKeyStore.shared
+    @ObservedObject private var bilibiliAuth = BilibiliAuthStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
     /// 设置面板挂在根上：资料库齿轮和确认框里的「去设置」都开同一个。
@@ -14,6 +15,10 @@ struct RootView: View {
 
     var body: some View {
         LibraryView(showsSettings: $showsSettings)
+            .sheet(item: seasonPickerBinding) { season in
+                EpisodePickerView(season: season)
+                    .environmentObject(service)
+            }
         .fullScreenCover(isPresented: Binding(
             get: { player.isExpanded },
             set: { player.isExpanded = $0 }
@@ -95,6 +100,15 @@ struct RootView: View {
 #endif
     }
 
+    /// 从剪贴板确认框进入的合集选集：设置页没开时由根视图弹；
+    /// 设置页开着时交给 ConvertView 自己弹，避免两层 sheet 抢。
+    private var seasonPickerBinding: Binding<BangumiSeason?> {
+        Binding(
+            get: { showsSettings ? nil : service.pendingSeason },
+            set: { if $0 == nil { service.dismissSeason() } }
+        )
+    }
+
     /// 真机验证用：`D2M_PLAY=<标题片段>` 时直接开播并打开播放页。
     /// 走的是和用户点列表完全一样的 `service.play(item)`，队列是整库，能验证上一首/下一首。
     private func playRequestedItemIfAny() {
@@ -137,6 +151,9 @@ struct RootView: View {
     /// YouTube 走 Apify 是要花钱的、而且没 token 就一定失败，所以不该让它跟着倒计时自动入队：
     /// 5 秒后自动失败一次，用户还得自己猜到是缺 token。改成当场说明白、把人送去填。
     private func blockedReason(for prompt: ClipboardPrompt) -> String? {
+        if prompt.sources.contains(.bilibili), !bilibiliAuth.hasCookies {
+            return "这批里有 B 站链接，需要先登录 —— 去设置里登录 B 站。"
+        }
         guard prompt.isPaid, !apifyKeys.hasUsableKey else { return nil }
         if apifyKeys.hasAnyKey {
             return "这批里有 YouTube 链接，但所有 Apify key 都不可用 —— 去设置里充值或换一个。"
