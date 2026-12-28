@@ -1256,7 +1256,14 @@ private func finishAtTrim() {
 
     // MARK: - 拖动进度条
 
-    /// 拖动期间为 true：UI 上的位置改由手指决定，周期观察者让位。
+    // 歌词独立读取播放时钟，不提高全局进度、锁屏或灵动岛的更新频率。
+    var lyricClock: Double {
+        guard !isScrubbing else { return elapsed }
+        let time = player.currentTime().seconds
+        return time.isFinite ? time : elapsed
+    }
+
+    /// 拖动期间为 true，进度由手指决定。
     private var isScrubbing = false
 
     /// 上次写续播存档的时间，用来把播放中的兜底存档节流到 5 秒一次。

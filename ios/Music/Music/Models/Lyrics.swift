@@ -8,10 +8,12 @@ struct LyricLine: Codable, Identifiable, Equatable {
     let id: Int
     let time: TimeInterval
     let text: String
+    var words: [LyricWord]?
 }
 
 struct Lyrics: Codable, Equatable {
     let lines: [LyricLine]
+    var hasWords: Bool { lines.contains { $0.words != nil } }
     /// 有逐行时间轴才能跟着进度高亮；纯文本歌词只能静态展示。
     let isSynced: Bool
     /// 这份歌词自己对应的音频长度（LRCLIB 行里的 `duration`）。
@@ -26,17 +28,18 @@ struct Lyrics: Codable, Equatable {
     }
     /// 当前该高亮第几行：取「最后一个时间 <= 播放进度」的行。
     ///
-    /// 留 0.12 秒提前量：人耳听到一句和眼睛看到高亮之间，提前一点点更自然；
+    /// 普通行留 0.12 秒提前量：人耳听到一句和眼睛看到高亮之间，提前一点点更自然；
     /// 卡在 0 会让高亮总像慢半拍。
     ///
     /// `delay` 是自动算出来的版本差（正数 = 歌词整行再晚一点出现），
     /// 由 `LyricsStore` 按「本机音频长度 - 歌词自带版本长度」得出，界面不提供手动微调。
     func index(at time: TimeInterval, delay: TimeInterval = 0) -> Int? {
         guard isSynced, !lines.isEmpty else { return nil }
-        let adjusted = time + 0.12 - delay
+        let adjusted = time - delay
         var result: Int?
         for (index, line) in lines.enumerated() {
-            if line.time <= adjusted { result = index } else { break }
+            let lead = line.words == nil ? 0.12 : 0
+            if line.time <= adjusted + lead { result = index } else { break }
         }
         // 第一句之前返回 nil：MV 版前奏可能有几十秒，提前把首句点亮会让人以为已经开唱。
         return result
@@ -82,11 +85,12 @@ extension Lyrics {
         let pattern = #"\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
 
-        var entries: [(time: TimeInterval, text: String)] = []
+        var entries: [(time: TimeInterval, text: String, origin: Double)] = []
+        let timing = WordTiming(text)
         for rawLine in text.components(separatedBy: .newlines) {
             let ns = rawLine as NSString
             let matches = regex.matches(in: rawLine, range: NSRange(location: 0, length: ns.length))
-            guard !matches.isEmpty else { continue }
+            guard !matches.isEmpty, matches.count <= 64 else { continue }
 
             // 一行挂了多个时间戳时，要把**所有**时间戳都从正文里去掉，
             // 只删最后一个会剩下 "[00:12.00]" 这种残渣。
@@ -95,6 +99,7 @@ extension Lyrics {
                 range: NSRange(location: 0, length: ns.length),
                 withTemplate: ""
             ).trimmingCharacters(in: .whitespaces)
+            var origin: Double?
             for match in matches {
                 guard
                     let minute = Double(ns.substring(with: match.range(at: 1))),
@@ -107,16 +112,28 @@ extension Lyrics {
                         fraction = value / pow(10, Double(digits.count))
                     }
                 }
-                entries.append((minute * 60 + second + fraction, body))
+                let time = minute * 60 + second + fraction
+                origin = origin ?? time
+                if body.hasPrefix("<0,0>"), let last = entries.last, last.time == time {
+                    entries[entries.count - 1].text += "\n" + body.dropFirst(5)
+                } else {
+                    entries.append((time, body, origin ?? time))
+                }
             }
         }
 
         guard !entries.isEmpty else { return nil }
         // `[offset:+500]` 按 LRC 约定是「歌词提前 500ms」，与本 App 的 delay 正负相反。
         let metadataDelay = -lrcOffset(in: text)
-        entries = entries.map { ($0.time + metadataDelay, $0.text) }.filter { $0.0 >= 0 }
+        entries = entries.map { ($0.time + metadataDelay, $0.text, $0.origin) }.filter { $0.0 >= 0 }
         guard !entries.isEmpty else { return nil }
         entries.sort { $0.time < $1.time }
-        return entries.enumerated().map { LyricLine(id: $0.offset, time: $0.element.time, text: $0.element.text) }
+        return entries.enumerated().map { i, row in
+            let length = i + 1 < entries.count ? entries[i+1].time - row.time : nil
+            let parts = row.text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+            let (clean, words) = timing.parse(String(parts[0]), origin: row.origin, length: length)
+            let suffix = parts.count > 1 ? "\n" + parts[1] : ""
+            return LyricLine(id: i, time: row.time, text: clean + suffix, words: words)
+        }
     }
 }

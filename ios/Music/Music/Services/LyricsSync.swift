@@ -86,7 +86,7 @@ enum LyricsSync {
     /// 已经同步且版本差 ≤8s 的直接跳过，不重复联网。
     /// 24 小时内只跑一次；如果这一轮大半都失败（LRCLIB 503 之类），不记账，下次启动再试。
     static func repairAll(items: [MediaItem]) async {
-        let key = "lyrics.repair.lastRun.v7"
+        let key = "lyrics.repair.lastRun.v8"
         let defaults = UserDefaults.standard
         let lastRun = defaults.object(forKey: key) as? Date
         if let lastRun, Date().timeIntervalSince(lastRun) < 24 * 3600 { return }
@@ -162,5 +162,31 @@ enum LyricsSync {
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "+", with: "-")
         return folderURL?.appendingPathComponent("\(name).json")
+    }
+}
+
+// 手动导入的歌词独立存放，后台自动修复不会覆盖它。
+extension LyricsSync {
+    static func imported(id: String) -> Lyrics? {
+        guard let file = fileURL(for: id)?.appendingPathExtension("imported"),
+              let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(Lyrics.self, from: data)
+    }
+
+    static func importLyrics(from url: URL, id: String) throws -> Lyrics {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        let limit = 1024 * 1024
+        guard let data = try file.read(upToCount: limit + 1), data.count <= limit,
+              let text = String(data: data, encoding: .utf8),
+              text.split(whereSeparator: { $0.isNewline }).allSatisfy({ $0.utf8.count <= 8192 }),
+              let lyrics = Lyrics.parse(synced: text, plain: nil),
+              lyrics.lines.contains(where: { !$0.text.isEmpty }),
+              let target = fileURL(for: id)?.appendingPathExtension("imported")
+        else { throw CocoaError(.fileReadCorruptFile) }
+        try JSONEncoder().encode(lyrics).write(to: target, options: .atomic)
+        return lyrics
     }
 }

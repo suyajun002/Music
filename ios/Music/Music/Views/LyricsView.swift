@@ -7,10 +7,31 @@ struct LyricsView: View {
     let delay: TimeInterval
     let onSeek: (TimeInterval) -> Void
 
-    private var currentIndex: Int? { lyrics.index(at: elapsed, delay: delay) }
+    @EnvironmentObject private var player: MediaPlayer
+    @State private var liveIndex: Int?
+    private var currentIndex: Int? {
+        if lyrics.hasWords {
+            return player.isPlaying ? liveIndex : lyrics.index(at: player.lyricClock, delay: delay)
+        }
+        return lyrics.index(at: elapsed, delay: delay)
+    }
+
+    private struct ClockInput: Equatable {
+        let lyrics: Lyrics
+        let delay: Double
+        let running: Bool
+    }
 
     var body: some View {
         scroll
+            .task(id: ClockInput(lyrics: lyrics, delay: delay, running: player.isPlaying)) {
+                guard player.isPlaying, lyrics.hasWords else { return }
+                while !Task.isCancelled {
+                    let next = lyrics.index(at: player.lyricClock, delay: delay)
+                    if next != liveIndex { liveIndex = next }
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                }
+            }
     }
 
     private var scroll: some View {
@@ -18,7 +39,13 @@ struct LyricsView: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
-                        Text(line.text.isEmpty ? " " : line.text)
+                        Group {
+                            if index == currentIndex {
+                                TimedLyricText(line: line, delay: delay, size: 26)
+                            } else {
+                                Text(line.text.isEmpty ? " " : line.text)
+                            }
+                        }
                             .font(.system(size: index == currentIndex ? 26 : 23,
                                           weight: index == currentIndex ? .semibold : .regular))
                             .foregroundStyle(index == currentIndex ? Color.white : Color.white.opacity(0.46))
@@ -64,4 +91,21 @@ struct LyricsView: View {
         }
     }
 
+}
+
+struct CoverLyric: View {
+    @ObservedObject var store: LyricsStore
+    @EnvironmentObject private var player: MediaPlayer
+    let elapsed: Double
+
+    var body: some View {
+        if let lyrics = store.lyrics {
+            TimelineView(.animation(minimumInterval: 0.05, paused: !player.isPlaying || !lyrics.hasWords)) { _ in
+                let time = lyrics.hasWords ? player.lyricClock : elapsed
+                if let index = lyrics.index(at: time, delay: store.delay), !lyrics.lines[index].text.isEmpty {
+                    TimedLyricText(line: lyrics.lines[index], delay: store.delay, size: 18, cover: true)
+                }
+            }
+        }
+    }
 }

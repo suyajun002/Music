@@ -36,10 +36,6 @@ struct PlayerView: View {
         AudioEffectPresets.preset(id: player.audioEffectID)
     }
 
-    private var lyricLine: String? {
-        player.lyrics.line(at: player.elapsed)
-    }
-
     var body: some View {
         ZStack {
             backdrop
@@ -247,17 +243,16 @@ struct PlayerView: View {
 
                 Spacer(minLength: 18)
 
-                if let lyricLine {
-                    Text(lyricLine)
-                        .font(.system(size: 18, weight: .semibold))
-                        .lineSpacing(7)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.72)
-                        .shadow(color: .black.opacity(0.34), radius: 14, y: 2)
-                        .padding(.horizontal, 18)
-                        .frame(maxWidth: .infinity)
-                }
+                CoverLyric(store: player.lyrics, elapsed: player.elapsed)
+                    .font(.system(size: 18, weight: .semibold))
+                    .lineSpacing(7)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.72)
+                    .shadow(color: .black.opacity(0.34), radius: 14, y: 2)
+                    .padding(.horizontal, 18)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 18)
 
@@ -560,6 +555,7 @@ struct PlayerView: View {
                 .padding(.horizontal, 12)
             }
             .navigationTitle(title)
+            .modifier(LyricImportMenu())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

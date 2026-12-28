@@ -36,11 +36,21 @@ final class LyricsStore: ObservableObject {
         return text.isEmpty ? nil : text
     }
 
+    func useImported(_ value: Lyrics) {
+        generation += 1
+        delay = 0
+        state = .ready(value)
+    }
+
     func load(id: String?, title: String, duration: Double, allowsRemoteFetch: Bool = true) async {
         generation += 1
         let current = generation
         delay = 0
 
+        if let id, let custom = LyricsSync.imported(id: id) {
+            state = .ready(custom)
+            return
+        }
         guard !title.isEmpty else {
             state = .idle
             return
