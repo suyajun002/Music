@@ -164,16 +164,24 @@ final class ConversionService: ObservableObject {
         let missing = library.items.filter {
             $0.artworkFileName == nil
                 && !artworkBackfillAttempted.contains($0.id)
-                && isYouTube($0)
+                && (isYouTube($0) || $0.isBilibili)
         }
         guard !missing.isEmpty else { return }
-        MusicDebug.log("补封面：\(missing.count) 首 YouTube 缺封面")
+        MusicDebug.log("补封面：\(missing.count) 首缺封面")
 
         var consecutiveFailures = 0
         var fixed = 0
         for item in missing {
             artworkBackfillAttempted.insert(item.id)
-            guard let data = await youtube.artworkData(forVideoID: item.id) else {
+            let data: Data?
+            if isYouTube(item) {
+                data = await youtube.artworkData(forVideoID: item.id)
+            } else if item.isBilibili, let raw = item.sourceURL, let url = URL(string: raw) {
+                data = await bilibili.artworkData(for: url)
+            } else {
+                data = nil
+            }
+            guard let data else {
                 consecutiveFailures += 1
                 if consecutiveFailures >= 3 {
                     MusicDebug.log("补封面：连续 3 首失败，先停下")

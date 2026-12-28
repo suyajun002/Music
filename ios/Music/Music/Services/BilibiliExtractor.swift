@@ -603,6 +603,21 @@ actor BilibiliExtractor: MediaExtracting {
         await fetchArtwork(url: episode.coverURL ?? season.coverURL)
     }
 
+    /// 给已有条目补封面：只取封面，不下载音频。
+    func artworkData(for url: URL) async -> Data? {
+        if let episodeID = Self.episodeID(of: url) {
+            guard let season = try? await fetchSeason(seasonID: nil, episodeID: episodeID),
+                  let episode = season.episodes.first(where: { $0.id == episodeID })
+            else { return nil }
+            return await fetchArtwork(url: episode.coverURL ?? season.coverURL)
+        }
+        if Self.videoID(of: url) != nil || Self.aid(of: url) != nil {
+            guard let video = try? await fetchVideoInfo(url: url) else { return nil }
+            return await fetchArtwork(url: video.coverURL)
+        }
+        return nil
+    }
+
     private func fetchArtwork(url: URL?) async -> Data? {
         guard let url else { return nil }
         var request = URLRequest(url: url)
@@ -620,6 +635,7 @@ actor BilibiliExtractor: MediaExtracting {
     private nonisolated static func absoluteURL(_ raw: String?) -> URL? {
         guard let raw, !raw.isEmpty else { return nil }
         if raw.hasPrefix("//") { return URL(string: "https:" + raw) }
+        if raw.hasPrefix("http://") { return URL(string: "https://" + raw.dropFirst(7)) }
         return URL(string: raw)
     }
 }
@@ -684,6 +700,7 @@ private struct EpisodeDTO: Decodable {
     private static func url(_ raw: String?) -> URL? {
         guard let raw, !raw.isEmpty else { return nil }
         if raw.hasPrefix("//") { return URL(string: "https:" + raw) }
+        if raw.hasPrefix("http://") { return URL(string: "https://" + raw.dropFirst(7)) }
         return URL(string: raw)
     }
 
