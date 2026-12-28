@@ -50,7 +50,7 @@ final class LyricsStore: ObservableObject {
         let current = generation
         delay = 0
 
-        if let custom = LyricsSync.imported(id: id) {
+        if let custom = LyricsSync.imported(id: id) ?? LyricsSync.sidecar(item) {
             state = .ready(custom)
             return
         }
@@ -67,11 +67,6 @@ final class LyricsStore: ObservableObject {
             }
             return
         }
-        if let cached = WordLyrics.cached(item) {
-            delay = Self.autoDelay(cached, audioDuration: duration)
-            state = .ready(cached)
-            return
-        }
         state = .loading
         // 下载时已经备好的歌词直接从本地读；老条目/上次失败的才走网络。
         let result = await LyricsSync.lyrics(id: id, title: title, duration: duration)
@@ -83,15 +78,6 @@ final class LyricsStore: ObservableObject {
             }
         }
         state = result.map(State.ready) ?? .unavailable
-        await upgrade(item)
-    }
-
-    func upgrade(_ item: MediaItem) async {
-        let current = generation
-        guard let words = await WordLyrics.shared.find(item), generation == current,
-              LyricsSync.imported(id: item.id) == nil else { return }
-        delay = Self.autoDelay(words, audioDuration: item.durationSec ?? 0)
-        state = .ready(words)
     }
 
     /// MV 版和录音室版差的那段，基本都是加在前面的前奏/对白。

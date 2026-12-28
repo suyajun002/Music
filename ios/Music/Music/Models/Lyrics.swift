@@ -26,11 +26,31 @@ struct Lyrics: Codable, Equatable {
         self.isSynced = isSynced
         self.sourceDuration = sourceDuration
     }
-    /// 当前该高亮第几行：取「最后一个时间 <= 播放进度」的行。
-    ///
-    /// 普通行留 0.12 秒提前量：人耳听到一句和眼睛看到高亮之间，提前一点点更自然；
-    /// 卡在 0 会让高亮总像慢半拍。
-    ///
+    /// 只为当前显示行估算进度，绝不把估算时间写回歌词或缓存。
+    func displayLine(at index: Int) -> LyricLine {
+        var line = lines[index]
+        guard isSynced, line.words?.isEmpty != false, !line.text.isEmpty else { return line }
+        let next = lines.dropFirst(index + 1).first { $0.time > line.time }
+        let duration = next.map { $0.time - line.time } ?? 4
+        let count = line.text.filter { !$0.isWhitespace }.count
+        guard count > 0, duration.isFinite, duration > 0 else { return line }
+        let step = duration / Double(count)
+        var words: [LyricWord] = []
+        var spaces = ""
+        for character in line.text {
+            if character.isWhitespace {
+                spaces.append(character)
+                continue
+            }
+            let start = Double(words.count) * step
+            words.append(LyricWord(text: spaces + String(character), start: start, end: start + step))
+            spaces = ""
+        }
+        line.words = words
+        return line
+    }
+
+    /// 换行与扫光共用行首，避免最后一个字被提前截断。
     /// `delay` 是自动算出来的版本差（正数 = 歌词整行再晚一点出现），
     /// 由 `LyricsStore` 按「本机音频长度 - 歌词自带版本长度」得出，界面不提供手动微调。
     func index(at time: TimeInterval, delay: TimeInterval = 0) -> Int? {
@@ -38,8 +58,7 @@ struct Lyrics: Codable, Equatable {
         let adjusted = time - delay
         var result: Int?
         for (index, line) in lines.enumerated() {
-            let lead = line.words == nil ? 0.12 : 0
-            if line.time <= adjusted + lead { result = index } else { break }
+            if line.time <= adjusted { result = index } else { break }
         }
         // 第一句之前返回 nil：MV 版前奏可能有几十秒，提前把首句点亮会让人以为已经开唱。
         return result

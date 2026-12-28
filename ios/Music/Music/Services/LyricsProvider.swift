@@ -10,7 +10,7 @@ enum LyricsProvider {
     private static let endpoint = URL(string: "https://lrclib.net/api/search")!
     private static let cacheFolder = "Lyrics"
     /// 换过选词规则就要 +1：缓存按歌名存，不带上版本会把「旧规则挑错的歌词」一直读回来。
-    private static let cacheVersion = "v5"
+    private static let cacheVersion = "v4"
 
     private struct Row: Decodable {
         let trackName: String

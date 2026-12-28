@@ -28,6 +28,20 @@ struct WordTimingTests {
         precondition(!legacy.hasWords)
         let restored = try decoder.decode(Lyrics.self, from: JSONEncoder().encode(lyrics))
         precondition(restored == lyrics)
+        let ordinary = parse("[00:02]微风吹过我的窗台\n[00:06]山 河\n[00:10]🌙好")
+        let first = ordinary.displayLine(at: 0).words!
+        precondition(first.count == 8 && first[0].start == 0 && first.last?.end == 4)
+        precondition(first[2].fraction(at: 1.25) == 0.5)
+        precondition(ordinary.index(at: 15.99, delay: 10) == 0 && ordinary.index(at: 16, delay: 10) == 1)
+        precondition(ordinary.displayLine(at: 1).words?.map(\.text) == ["山", " 河"])
+        precondition(ordinary.displayLine(at: 2).words?.last?.end == 4)
+        precondition(lyrics.displayLine(at: 0).words == words && !ordinary.hasWords)
+        precondition(legacy.displayLine(at: 0).words?.last?.end == 4)
+        precondition(Lyrics.parse(synced: nil, plain: "纯文本")!.displayLine(at: 0).words == nil)
+        let blank = parse("[00:01]云\n[00:02]\n[00:06]山")
+        precondition(blank.displayLine(at: 0).words?.last?.end == 1 && blank.displayLine(at: 1).words == nil)
+        let same = parse("[00:01]山\n[00:01]川\n[00:03]云")
+        precondition(same.index(at: 1) == 1 && same.displayLine(at: 1).words?.last?.end == 2)
         print("逐字、译文、重复句、偏移、回退与缓存测试通过")
     }
 }

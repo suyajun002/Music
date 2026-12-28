@@ -10,7 +10,7 @@ struct LyricsView: View {
     @EnvironmentObject private var player: MediaPlayer
     @State private var liveIndex: Int?
     private var currentIndex: Int? {
-        if lyrics.hasWords {
+        if lyrics.isSynced {
             return player.isPlaying ? liveIndex : lyrics.index(at: player.lyricClock, delay: delay)
         }
         return lyrics.index(at: elapsed, delay: delay)
@@ -25,7 +25,7 @@ struct LyricsView: View {
     var body: some View {
         scroll
             .task(id: ClockInput(lyrics: lyrics, delay: delay, running: player.isPlaying)) {
-                guard player.isPlaying, lyrics.hasWords else { return }
+                guard player.isPlaying, lyrics.isSynced else { return }
                 while !Task.isCancelled {
                     let next = lyrics.index(at: player.lyricClock, delay: delay)
                     if next != liveIndex { liveIndex = next }
@@ -41,7 +41,7 @@ struct LyricsView: View {
                     ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
                         Group {
                             if index == currentIndex {
-                                TimedLyricText(line: line, delay: delay, size: 26)
+                                TimedLyricText(line: lyrics.displayLine(at: index), delay: delay, size: 26)
                             } else {
                                 Text(line.text.isEmpty ? " " : line.text)
                             }
@@ -100,10 +100,10 @@ struct CoverLyric: View {
 
     var body: some View {
         if let lyrics = store.lyrics {
-            TimelineView(.animation(minimumInterval: 0.05, paused: !player.isPlaying || !lyrics.hasWords)) { _ in
-                let time = lyrics.hasWords ? player.lyricClock : elapsed
+            TimelineView(.animation(minimumInterval: 0.05, paused: !player.isPlaying || !lyrics.isSynced)) { _ in
+                let time = lyrics.isSynced ? player.lyricClock : elapsed
                 if let index = lyrics.index(at: time, delay: store.delay), !lyrics.lines[index].text.isEmpty {
-                    TimedLyricText(line: lyrics.lines[index], delay: store.delay, size: 18, cover: true)
+                    TimedLyricText(line: lyrics.displayLine(at: index), delay: store.delay, size: 18, cover: true)
                 }
             }
         }

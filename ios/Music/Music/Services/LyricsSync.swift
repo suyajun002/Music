@@ -86,7 +86,7 @@ enum LyricsSync {
     /// 已经同步且版本差 ≤8s 的直接跳过，不重复联网。
     /// 24 小时内只跑一次；如果这一轮大半都失败（LRCLIB 503 之类），不记账，下次启动再试。
     static func repairAll(items: [MediaItem]) async {
-        let key = "lyrics.repair.lastRun.v9"
+        let key = "lyrics.repair.lastRun.v8"
         let defaults = UserDefaults.standard
         let lastRun = defaults.object(forKey: key) as? Date
         if let lastRun, Date().timeIntervalSince(lastRun) < 24 * 3600 { return }
@@ -98,7 +98,7 @@ enum LyricsSync {
         var failed = 0
         for item in items {
             // 番剧条目默认不抓歌词（对话音频，不该去 LRCLIB 搜同名歌曲）。
-            if item.isBilibili || imported(id: item.id) != nil || WordLyrics.cached(item) != nil { continue }
+            if item.isBilibili || imported(id: item.id) != nil || sidecar(item) != nil { continue }
             let audio = item.durationSec ?? 0
             if let local = load(id: item.id, duration: audio), local.isSynced,
                local.sourceDuration != nil {
@@ -133,14 +133,9 @@ enum LyricsSync {
 
     /// 下载入库后调用：不阻塞「已保存」，在后台把歌词备好。
     static func prepare(for item: MediaItem) async {
-        guard imported(id: item.id) == nil else { return }
-        if load(id: item.id, duration: item.durationSec ?? 0) != nil {
-            _ = await WordLyrics.shared.find(item)
-            return
-        }
-        let regular = await lyrics(id: item.id, title: item.title, duration: item.durationSec ?? 0)
-        let words = await WordLyrics.shared.find(item)
-        guard regular != nil || words != nil else {
+        guard imported(id: item.id) == nil, sidecar(item) == nil else { return }
+        guard load(id: item.id, duration: item.durationSec ?? 0) == nil else { return }
+        guard await lyrics(id: item.id, title: item.title, duration: item.durationSec ?? 0) != nil else {
             MusicDebug.log("歌词：入库时没找到《\(item.title)》，播放时会再试一次")
             return
         }
@@ -173,8 +168,20 @@ enum LyricsSync {
 
 // 手动导入的歌词独立存放，后台自动修复不会覆盖它。
 extension LyricsSync {
-    static func wordURL(_ id: String) -> URL? {
-        fileURL(for: id)?.appendingPathExtension("words")
+    // 同目录的本地歌词优先于自动搜索，同步歌词可直接按行模拟扫光。
+    static func sidecar(_ item: MediaItem) -> Lyrics? {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+              !item.fileName.contains("/") else { return nil }
+        let base = docs.appendingPathComponent("Video").appendingPathComponent(item.fileName).deletingPathExtension()
+        for ext in ["ttml", "lrcx", "lrc"] {
+            let url = base.appendingPathExtension(ext)
+            guard let file = try? FileHandle(forReadingFrom: url) else { continue }
+            defer { try? file.close() }
+            guard let data = try? file.read(upToCount: 1_048_577), data.count <= 1_048_576 else { continue }
+            let result = ext == "ttml" ? TimedText.parse(data) : Lyrics.parse(synced: String(data: data, encoding: .utf8), plain: nil)
+            if let result, result.isSynced { return result }
+        }
+        return nil
     }
 
     static func imported(id: String) -> Lyrics? {
