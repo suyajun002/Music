@@ -66,6 +66,14 @@ enum MediaSource: String, CaseIterable, Codable {
             if let season = BilibiliExtractor.seasonID(of: url) {
                 return "bilibili:ss\(season)"
             }
+            if let bv = BilibiliExtractor.videoID(of: url) {
+                let page = BilibiliExtractor.page(of: url) ?? 1
+                return "bilibili:bv\(bv):p\(page)"
+            }
+            if let av = BilibiliExtractor.aid(of: url) {
+                let page = BilibiliExtractor.page(of: url) ?? 1
+                return "bilibili:av\(av):p\(page)"
+            }
         }
         return "\(rawValue):\(Self.normalizedURLString(url))"
     }

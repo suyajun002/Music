@@ -47,8 +47,16 @@ enum BilibiliCookieStore {
 
     /// Cookie 请求头。没有登录态返回 nil。
     static func header() -> String? {
-        let values = values()
+        var values = values()
         guard values["SESSDATA"] != nil else { return nil }
+        // 普通视频接口缺少 buvid3 时容易被 412 风控；首次使用时补一个稳定标识。
+        if values["buvid3"] == nil {
+            values["buvid3"] = UUID().uuidString + "infoc"
+            if let data = try? JSONEncoder().encode(values),
+               let text = String(data: data, encoding: .utf8) {
+                KeychainStore.set(text, forKey: key)
+            }
+        }
         return values.keys.sorted()
             .map { "\($0)=\(values[$0] ?? "")" }
             .joined(separator: "; ")

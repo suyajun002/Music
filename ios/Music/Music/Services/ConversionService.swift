@@ -332,8 +332,8 @@ final class ConversionService: ObservableObject {
                 case .season(let season):
                     presentSeason(season)
                     outcome.seasonResolved += 1
-                case .episode(let episodeURL):
-                    toEnqueue.append(episodeURL)
+                case .episode(let directURL), .video(let directURL):
+                    toEnqueue.append(directURL)
                 }
             } catch {
                 outcome.errorMessage = userFacingMessage(for: error)
