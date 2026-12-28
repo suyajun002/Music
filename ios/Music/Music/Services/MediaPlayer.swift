@@ -65,7 +65,7 @@ final class MediaPlayer: ObservableObject {
     }
     private var preparedNext: PreparedNext?
     /// 异步挂 audioMix 时用来挡过期任务：按 AVPlayerItem 记 token。
-    private var mixTokens: [ObjectIdentifier: UUID] = [:]
+    private var mixTokens: [ObjectIdentifier: LyricRhythm] = [:]
     private var itemEndObserver: NSObjectProtocol?
     private var currentItemObservation: NSKeyValueObservation?
     /// 最近一次自动换歌是不是走的队列无缝衔接（真机自检用）。
@@ -351,16 +351,11 @@ final class MediaPlayer: ObservableObject {
         fileURL: URL
     ) {
         let tokenKey = ObjectIdentifier(playerItem)
-        let token = UUID()
+        let token = LyricRhythm()
         mixTokens[tokenKey] = token
 
         let preset = AudioEffectPresets.preset(id: audioEffectID)
         let baseGainDB = LoudnessStore.shared.baseGainDB(for: media, fileURL: fileURL)
-
-        if preset == nil, baseGainDB == nil {
-            playerItem.audioMix = nil
-            return
-        }
 
         Task { [weak self] in
             guard let self else { return }
@@ -372,28 +367,30 @@ final class MediaPlayer: ObservableObject {
                 }
                 // 只要求「还是当前的、或者是已经排好的下一首」；不能只认 player.currentItem，
                 // 否则提前挂到下一首的 mix 会在它还没顶上时被丢掉。
-                guard self.mixTokens[tokenKey] == token, self.isTrackedForMix(playerItem) else {
+                guard self.mixTokens[tokenKey] === token, self.isTrackedForMix(playerItem) else {
                     MusicDebug.log("音频混合：音轨加载完时这条已经不在队列里，丢掉这次的 mix")
                     return
                 }
 
                 let params = AVMutableAudioMixInputParameters(track: track)
                 if let preset {
-                    let tap = AudioEffectTap.make(preset: preset, extraGainDB: baseGainDB ?? 0)
+                    let tap = AudioEffectTap.make(preset: preset, extraGainDB: baseGainDB ?? 0, rhythm: token)
                     params.audioTapProcessor = tap
                     let preamp = LoudnessStore.shared.isEnabled ? LoudnessStore.shared.preampDB : 0
                     MusicDebug.log("音效：\(preset.name)已挂上《\(media.displayTitle)》，"
                                     + "基础 \(String(format: "%+.1f", baseGainDB ?? 0)) dB，"
                                     + "整体 \(String(format: "%+.1f", preamp)) dB（实时）")
-                } else if let baseGainDB {
-                    guard let tap = NormalizationTap.make(gainDB: baseGainDB) else {
+                } else {
+                    guard let tap = NormalizationTap.make(gainDB: baseGainDB, rhythm: token) else {
                         MusicDebug.log("响度：提升 tap 没装上，这首按原声放")
                         return
                     }
                     params.audioTapProcessor = tap
-                    let preamp = LoudnessStore.shared.preampDB
-                    MusicDebug.log("响度：《\(media.displayTitle)》基础 \(String(format: "%+.1f", baseGainDB)) dB，"
-                                    + "整体 \(String(format: "%+.1f", preamp)) dB（实时）")
+                    if let baseGainDB {
+                        let preamp = LoudnessStore.shared.preampDB
+                        MusicDebug.log("响度：《\(media.displayTitle)》基础 \(String(format: "%+.1f", baseGainDB)) dB，"
+                                        + "整体 \(String(format: "%+.1f", preamp)) dB（实时）")
+                    }
                 }
 
                 let mix = AVMutableAudioMix()
@@ -1249,6 +1246,14 @@ private func finishAtTrim() {
     // MARK: - 拖动进度条
 
     // 歌词独立读取播放时钟，不提高全局进度、锁屏或灵动岛的更新频率。
+    func lyricProgress(line: LyricLine, delay: Double) -> Double {
+        let time = lyricClock
+        let elapsed = time - line.time - delay
+        guard line.estimated == true, !isScrubbing, elapsed > 0, let item = player.currentItem,
+              let rhythm = mixTokens[ObjectIdentifier(item)] else { return elapsed }
+        return elapsed + min(elapsed * 0.5, rhythm.advance(at: time))
+    }
+
     var lyricClock: Double {
         guard !isScrubbing else { return elapsed }
         let time = player.currentTime().seconds

@@ -98,8 +98,8 @@ enum AudioEffectPresets {
 
 enum AudioEffectTap {
     /// 给出一个配好 DSP 的 tap。返回 nil 表示这次没装上（调用方照常播，就是没音效）。
-    static func make(preset: EffectPresetConfig, extraGainDB: Float = 0) -> MTAudioProcessingTap? {
-        let context = TapContext(preset: preset, extraGainDB: extraGainDB)
+    static func make(preset: EffectPresetConfig, extraGainDB: Float = 0, rhythm: LyricRhythm) -> MTAudioProcessingTap? {
+        let context = TapContext(preset: preset, extraGainDB: extraGainDB, rhythm: rhythm)
         // 引用计数交给 tap：finalize 回调里 release 回来。tap 创建失败要自己收掉，
         // 否则每换一首歌泄一个 context。
         let retained = Unmanaged.passRetained(context)
@@ -125,12 +125,14 @@ enum AudioEffectTap {
             process: { tap, numberFrames, _, bufferListInOut, numberFramesOut, flagsOut in
                 // 先把源音频取进 bufferListInOut；flagsOut 直接透传给它，
                 // 这样「流结束」这类标志位不用我们自己搬。
+                var range = CMTimeRange.invalid
                 let status = MTAudioProcessingTapGetSourceAudio(
-                    tap, numberFrames, bufferListInOut, flagsOut, nil, numberFramesOut)
+                    tap, numberFrames, bufferListInOut, flagsOut, &range, numberFramesOut)
                 guard status == noErr, numberFramesOut.pointee > 0 else { return }
-                Unmanaged<TapContext>
+                let context = Unmanaged<TapContext>
                     .fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
-                    .process(bufferList: bufferListInOut, frames: Int(numberFramesOut.pointee))
+                context.rhythm.observe(bufferListInOut, frames: Int(numberFramesOut.pointee), at: range.start)
+                context.process(bufferList: bufferListInOut, frames: Int(numberFramesOut.pointee))
             }
         )
 
@@ -148,16 +150,19 @@ enum AudioEffectTap {
 
 /// tap 的生命周期载体。回调是 C 函数指针、拿不到 self，只能靠它来回传状态。
 private final class TapContext {
+    let rhythm: LyricRhythm
     private let preset: EffectPresetConfig
     private let extraGainDB: Float
     private var processor: EffectProcessor?
 
-    init(preset: EffectPresetConfig, extraGainDB: Float) {
+    init(preset: EffectPresetConfig, extraGainDB: Float, rhythm: LyricRhythm) {
+        self.rhythm = rhythm
         self.preset = preset
         self.extraGainDB = extraGainDB
     }
 
     func prepare(format: AudioStreamBasicDescription, maxFrames: Int) {
+        rhythm.prepare(format)
         processor = EffectProcessor(
             preset: preset, format: format, maxFrames: maxFrames, extraGainDB: extraGainDB)
         if let processor {

@@ -133,8 +133,8 @@ final class LoudnessStore: ObservableObject {
 
 /// 只做线性增益 + 防削波钳位。用于“这首需要提升、但没开音效”的少数情况。
 enum NormalizationTap {
-    static func make(gainDB: Float) -> MTAudioProcessingTap? {
-        let context = NormalizationTapContext(gain: LoudnessGain.linearGain(forDB: gainDB))
+    static func make(gainDB: Float?, rhythm: LyricRhythm) -> MTAudioProcessingTap? {
+        let context = NormalizationTapContext(gain: gainDB.map { LoudnessGain.linearGain(forDB: $0) }, rhythm: rhythm)
         let retained = Unmanaged.passRetained(context)
 
         var callbacks = MTAudioProcessingTapCallbacks(
@@ -158,13 +158,15 @@ enum NormalizationTap {
                     .takeUnretainedValue().teardown()
             },
             process: { tap, numberFrames, _, bufferListInOut, numberFramesOut, flagsOut in
+                var range = CMTimeRange.invalid
                 let status = MTAudioProcessingTapGetSourceAudio(
-                    tap, numberFrames, bufferListInOut, flagsOut, nil, numberFramesOut)
+                    tap, numberFrames, bufferListInOut, flagsOut, &range, numberFramesOut)
                 guard status == noErr, numberFramesOut.pointee > 0 else { return }
-                Unmanaged<NormalizationTapContext>
+                let context = Unmanaged<NormalizationTapContext>
                     .fromOpaque(MTAudioProcessingTapGetStorage(tap))
                     .takeUnretainedValue()
-                    .process(bufferList: bufferListInOut, frames: Int(numberFramesOut.pointee))
+                context.rhythm.observe(bufferListInOut, frames: Int(numberFramesOut.pointee), at: range.start)
+                context.process(bufferList: bufferListInOut, frames: Int(numberFramesOut.pointee))
             }
         )
 
@@ -181,16 +183,18 @@ enum NormalizationTap {
 }
 
 private final class NormalizationTapContext {
-    private let gain: Float
+    let rhythm: LyricRhythm
+    private let gain: Float?
     private var channels = 2
     private var isFloat = true
     private var isInterleaved = true
     private var bytesPerSample = 4
     private var ready = false
 
-    init(gain: Float) { self.gain = gain }
+    init(gain: Float?, rhythm: LyricRhythm) { self.gain = gain; self.rhythm = rhythm }
 
     func prepare(format: AudioStreamBasicDescription) {
+        rhythm.prepare(format)
         channels = Int(format.mChannelsPerFrame)
         isFloat = format.mFormatFlags & kAudioFormatFlagIsFloat != 0
         isInterleaved = format.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0
@@ -204,7 +208,7 @@ private final class NormalizationTapContext {
     func teardown() { ready = false }
 
     func process(bufferList: UnsafeMutablePointer<AudioBufferList>, frames: Int) {
-        guard ready else { return }
+        guard ready, let gain else { return }
         // 基础增益 × 实时 preamp；拖动滑杆只改 LivePreamp，不重建 tap。
         let totalGain = gain * LivePreamp.shared.linear
         guard totalGain != 1 else { return }

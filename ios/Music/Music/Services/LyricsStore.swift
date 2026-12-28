@@ -39,7 +39,7 @@ final class LyricsStore: ObservableObject {
     func useImported(_ value: Lyrics) {
         generation += 1
         delay = 0
-        state = .ready(value)
+        state = .ready(value.forPlayback())
     }
 
     func load(_ item: MediaItem) async {
@@ -51,7 +51,7 @@ final class LyricsStore: ObservableObject {
         delay = 0
 
         if let custom = LyricsSync.imported(id: id) ?? LyricsSync.sidecar(item) {
-            state = .ready(custom)
+            state = .ready(custom.forPlayback())
             return
         }
         guard !title.isEmpty else {
@@ -61,7 +61,7 @@ final class LyricsStore: ObservableObject {
         if item.isBilibili {
             if let local = LyricsSync.load(id: id, duration: duration) {
                 delay = Self.autoDelay(local, audioDuration: duration)
-                state = .ready(local)
+                state = .ready(local.forPlayback())
             } else {
                 state = .unavailable
             }
@@ -77,7 +77,7 @@ final class LyricsStore: ObservableObject {
                 MusicDebug.log("歌词：版本差 \(Int(delay.rounded()))s，已自动对齐")
             }
         }
-        state = result.map(State.ready) ?? .unavailable
+        state = result.map { .ready($0.forPlayback()) } ?? .unavailable
     }
 
     /// MV 版和录音室版差的那段，基本都是加在前面的前奏/对白。

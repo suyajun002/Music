@@ -15,7 +15,7 @@ struct TimedLyricText: View {
         if line.words != nil && !reduceMotion {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !player.isPlaying)) { _ in
                 WordSweep(line: line, size: size, cover: cover,
-                          seconds: player.lyricClock - line.time - delay)
+                          seconds: player.lyricProgress(line: line, delay: delay))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(line.text)
             }

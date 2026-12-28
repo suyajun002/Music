@@ -64,3 +64,54 @@ struct WordTiming {
         return (clean, words.isEmpty ? nil : words)
     }
 }
+
+/// 节奏单位：汉字一字一拍，连续拉丁字母合为一个词，标点给前面的音留停顿。
+struct LyricPhrase {
+    private struct Unit {
+        var text: String
+        var beats: Double
+        var pause = 0.0
+    }
+    private var units: [Unit] = []
+    let weight: Double
+
+    init(_ text: String) {
+        var prefix = ""
+        var latinCount = 0
+        for c in text {
+            let latin = c.isASCII && (c.isLetter || c.isNumber)
+            if latin && latinCount > 0 {
+                latinCount += 1
+                units[units.count - 1].text.append(c)
+                units[units.count - 1].beats = min(3, 1 + Double(latinCount - 1) * 0.22)
+                continue
+            }
+            latinCount = latin ? 1 : 0
+            if c.isWhitespace || c.isPunctuation {
+                if units.isEmpty {
+                    prefix.append(c)
+                } else {
+                    let i = units.count - 1
+                    units[i].text.append(c)
+                    if "，、,；;：:。.!！?？…".contains(c) { units[i].pause = 0.45 }
+                }
+                continue
+            }
+            units.append(Unit(text: prefix + String(c), beats: 1))
+            prefix = ""
+        }
+        if !units.isEmpty { units[units.count - 1].pause = 0 }
+        weight = units.reduce(0) { $0 + $1.beats + $1.pause }
+    }
+
+    func timed(over duration: Double) -> [LyricWord] {
+        guard weight > 0 else { return [] }
+        let beat = duration / weight
+        var time = 0.0
+        return units.map { unit in
+            let end = time + beat * unit.beats
+            defer { time = end + beat * unit.pause }
+            return LyricWord(text: unit.text, start: time, end: end)
+        }
+    }
+}

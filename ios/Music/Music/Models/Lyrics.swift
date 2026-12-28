@@ -9,6 +9,7 @@ struct LyricLine: Codable, Identifiable, Equatable {
     let time: TimeInterval
     let text: String
     var words: [LyricWord]?
+    var estimated: Bool?
 }
 
 struct Lyrics: Codable, Equatable {
@@ -26,28 +27,39 @@ struct Lyrics: Codable, Equatable {
         self.isSynced = isSynced
         self.sourceDuration = sourceDuration
     }
-    /// 只为当前显示行估算进度，绝不把估算时间写回歌词或缓存。
-    func displayLine(at index: Int) -> LyricLine {
-        var line = lines[index]
-        guard isSynced, line.words?.isEmpty != false, !line.text.isEmpty else { return line }
-        let next = lines.dropFirst(index + 1).first { $0.time > line.time }
-        let duration = next.map { $0.time - line.time } ?? 4
-        let count = line.text.filter { !$0.isWhitespace }.count
-        guard count > 0, duration.isFinite, duration > 0 else { return line }
-        let step = duration / Double(count)
-        var words: [LyricWord] = []
-        var spaces = ""
-        for character in line.text {
-            if character.isWhitespace {
-                spaces.append(character)
-                continue
-            }
-            let start = Double(words.count) * step
-            words.append(LyricWord(text: spaces + String(character), start: start, end: start + step))
-            spaces = ""
+    /// 只在加载时计算一次。估算结果仅供播放，不改原始歌词和磁盘缓存。
+    func forPlayback() -> Lyrics {
+        guard isSynced, !lines.isEmpty else { return self }
+        let phrases = lines.map { LyricPhrase($0.text) }
+        let intervals = lines.indices.map { i in
+            i + 1 < lines.count ? lines[i + 1].time - lines[i].time : 4
         }
-        line.words = words
-        return line
+        var output = lines
+        // 从末句向前算，上一句的扫光不能越过下一句实际显示时间。
+        for i in lines.indices.reversed() {
+            let line = lines[i]
+            let phrase = phrases[i]
+            guard line.words?.isEmpty != false, phrase.weight > 0 else { continue }
+            // 用附近有效句子的中位速度限制间奏。极短占位行和长空档不参与。
+            let nearby = max(0, i - 3)...min(lines.count - 1, i + 3)
+            let rates = nearby.compactMap { j -> Double? in
+                guard j != i, phrases[j].weight >= 3, (1...10).contains(intervals[j]) else { return nil }
+                let rate = intervals[j] / phrases[j].weight
+                return (0.12...1.0).contains(rate) ? rate : nil
+            }.sorted()
+            let pace = rates.isEmpty ? 0.5 : rates[rates.count / 2]
+            let span = intervals[i]
+            guard span.isFinite, span > 0 else { continue }
+            // 普通行提前不到一个字进入，不能抢走上一句的精确时轴或越过同时间的行。
+            let room = i == 0 ? line.time : (lines[i - 1].words == nil ? intervals[i - 1] * 0.2 : 0)
+            let lead = max(0, min(room, 0.38, span / phrase.weight * 0.8, span * 0.1))
+            output[i] = LyricLine(id: line.id, time: line.time - lead, text: line.text)
+            let available = i + 1 < output.count ? output[i + 1].time - output[i].time : span
+            let singing = min(span * 0.86, available * 0.99, max(1.4, phrase.weight * pace * 1.12))
+            output[i].words = phrase.timed(over: singing)
+            output[i].estimated = true
+        }
+        return Lyrics(lines: output, isSynced: true, sourceDuration: sourceDuration)
     }
 
     /// 换行与扫光共用行首，避免最后一个字被提前截断。

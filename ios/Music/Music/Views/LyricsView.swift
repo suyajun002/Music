@@ -41,7 +41,7 @@ struct LyricsView: View {
                     ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
                         Group {
                             if index == currentIndex {
-                                TimedLyricText(line: lyrics.displayLine(at: index), delay: delay, size: 26)
+                                TimedLyricText(line: lyrics.lines[index], delay: delay, size: 26)
                             } else {
                                 Text(line.text.isEmpty ? " " : line.text)
                             }
@@ -103,7 +103,7 @@ struct CoverLyric: View {
             TimelineView(.animation(minimumInterval: 0.05, paused: !player.isPlaying || !lyrics.isSynced)) { _ in
                 let time = lyrics.isSynced ? player.lyricClock : elapsed
                 if let index = lyrics.index(at: time, delay: store.delay), !lyrics.lines[index].text.isEmpty {
-                    TimedLyricText(line: lyrics.displayLine(at: index), delay: store.delay, size: 18, cover: true)
+                    TimedLyricText(line: lyrics.lines[index], delay: store.delay, size: 18, cover: true)
                 }
             }
         }
